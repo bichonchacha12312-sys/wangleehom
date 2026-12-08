@@ -155,6 +155,15 @@
       }
       #custom h2{ margin:0 0 2px; font-size:15px; font-weight:900; }
       #custom .sub{ font-size:12px; color:var(--muted); margin:0; line-height:1.6; }
+      .panel-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+      .collapse-btn{
+        flex:none; width:44px; height:44px; padding:0; border-radius:50%; cursor:pointer;
+        display:inline-flex; align-items:center; justify-content:center;
+        border:1px solid rgba(255,179,64,.5); background:rgba(255,179,64,.16); color:var(--gold);
+        -webkit-tap-highlight-color:transparent;
+      }
+      .collapse-btn svg{ width:22px; height:22px; display:block; }
+      .collapse-btn:active{ background:rgba(255,179,64,.34); }
       .lblrow{ font-size:12px; color:var(--muted); margin:14px 0 7px; font-weight:700; letter-spacing:.08em; }
       .selrow{ display:flex; gap:8px; }
       .selrow label{ flex:1; display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); min-width:0; }
@@ -344,7 +353,12 @@
     </aside>
 
     <aside id="custom" class="glass" aria-label="选择座位">
-      <h2>选你的座位</h2>
+      <div class="panel-head">
+        <h2>选你的座位</h2>
+        <button id="customClose" class="collapse-btn" type="button" aria-label="收起选座位面板" title="收起">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.5 9 12 15.5 18.5 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
       <p class="sub">依次选好区、排、座位号，3D 视角会立刻坐到那个位置——看到的画面就是坐在那里看出去的样子。想换个位置比较，改任意一项就行。</p>
       <div class="lblrow">座位</div>
       <div class="selrow">
@@ -1536,6 +1550,12 @@
     customBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
     if (!open) { infoBtn.setAttribute('aria-expanded', 'false'); syncInfo(); }
     syncCustom();
+  });
+  /* 面板内的收起图标：选完座位点它就收起来，不用再够右上角的「选座位」 */
+  document.getElementById('customClose').addEventListener('click', function () {
+    customBtn.setAttribute('aria-expanded', 'false');
+    syncCustom();
+    customBtn.focus();
   });
   if (window.innerWidth <= 760) infoBtn.setAttribute('aria-expanded', 'false');
   syncInfo(); syncCustom();
