@@ -8,7 +8,7 @@
     <title>王力宏 12/9 · 座位视角模拟</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <link id="fontCss" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@900&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <style>
       :root{
         --bg:#04060b;
@@ -1067,6 +1067,55 @@
     }
   })();
   var ledBase = makeCanvas(1024, 512), ledBaseReady = false; // 静态底图只画一次，动画只叠闪烁，省主线程
+  /* 巡演标题字：原版是白色手写签名体「最好的地方 II」——用志莽行书逐字排，
+     字号大小错落、整体微倾，II 缩小上提，配原版的红色边角框 */
+  function drawTourTitle(ctx, cx, baseline, baseSize, withBrackets) {
+    var specs = [
+      { c: '最', s: 1.16, dy: 0.05 }, { c: '好', s: 0.94, dy: -0.10 },
+      { c: '的', s: 0.82, dy: -0.19 }, { c: '地', s: 0.98, dy: -0.09 },
+      { c: '方', s: 1.04, dy: -0.03 }
+    ];
+    var items = [], total = 0;
+    specs.forEach(function (sp) {
+      ctx.font = Math.round(baseSize * sp.s) + 'px "Zhi Mang Xing","Ma Shan Zheng",cursive';
+      var adv = ctx.measureText(sp.c).width * 0.88;
+      items.push({ c: sp.c, size: baseSize * sp.s, dy: sp.dy * baseSize, adv: adv });
+      total += adv;
+    });
+    var iiSize = baseSize * 0.5;
+    ctx.font = 'italic 700 ' + Math.round(iiSize) + 'px Georgia,"Times New Roman",serif';
+    var iiAdv = ctx.measureText('II').width + baseSize * 0.14;
+    total += iiAdv;
+    if (withBrackets) { // 原版大屏的红色边角框：左上 ┌ + 右下 ┘
+      var bx0 = cx - total / 2 - baseSize * 0.30, by0 = baseline - baseSize * 1.08;
+      var bx1 = cx + total / 2 + baseSize * 0.24, by1 = baseline + baseSize * 0.22;
+      var armX = baseSize * 0.52, armY = baseSize * 0.66;
+      ctx.save();
+      ctx.strokeStyle = '#e8232e'; ctx.lineWidth = Math.max(5, baseSize * 0.085);
+      ctx.shadowColor = 'rgba(255,40,55,0.85)'; ctx.shadowBlur = baseSize * 0.14;
+      ctx.beginPath();
+      ctx.moveTo(bx0 + armX, by0); ctx.lineTo(bx0, by0); ctx.lineTo(bx0, by0 + armY);
+      ctx.moveTo(bx1 - armX, by1); ctx.lineTo(bx1, by1); ctx.lineTo(bx1, by1 - armY);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.translate(cx, baseline);
+    ctx.rotate(-0.035);
+    ctx.transform(1, 0, -0.05, 1, 0, 0); // 签名式的右倾
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = baseSize * 0.10; ctx.shadowOffsetY = 3;
+    var x = -total / 2;
+    items.forEach(function (it) {
+      ctx.font = Math.round(it.size) + 'px "Zhi Mang Xing","Ma Shan Zheng",cursive';
+      ctx.fillText(it.c, x, it.dy);
+      x += it.adv;
+    });
+    ctx.font = 'italic 700 ' + Math.round(iiSize) + 'px Georgia,"Times New Roman",serif';
+    ctx.fillText('II', x + baseSize * 0.14, -baseSize * 0.46);
+    ctx.restore();
+  }
   function paintLED(ctx, t) {
     var w = 1024, h = 512, A = curArtist();
     var bg = ctx.createLinearGradient(0, 0, 0, h);
@@ -1109,25 +1158,13 @@
     ctx.fillStyle = 'rgba(255,222,200,0.92)';
     ctx.font = '700 27px "Noto Sans SC","PingFang SC",sans-serif';
     ctx.fillText('王 力 宏 · LEEHOM WANG · 世 界 巡 回 演 唱 会', w / 2, 58);
-    // 主标题：最好的地方 + 红色 II
-    ctx.font = '900 132px "Noto Serif SC","Songti SC","STSong",serif';
-    var titleW = ctx.measureText(A.tour).width;
-    var titleX = (w - titleW - 118) / 2;
-    var titleGrad = ctx.createLinearGradient(0, 92, 0, 212);
-    titleGrad.addColorStop(0, '#ffffff'); titleGrad.addColorStop(1, '#ffd9bd');
-    ctx.textAlign = 'left';
-    ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
-    ctx.fillStyle = titleGrad;
-    ctx.fillText(A.tour, titleX, 206);
-    ctx.font = '700 112px Georgia,"Times New Roman",serif';
-    ctx.shadowColor = 'rgba(255,40,55,0.9)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 0;
-    ctx.fillStyle = '#ff4038';
-    ctx.fillText('II', titleX + titleW + 20, 206);
-    ctx.shadowBlur = 0;
-    // 英文名 + 分隔线
+    // 主标题：原版白色手写签名体「最好的地方 II」+ 红色边角框
+    drawTourTitle(ctx, w / 2, 226, 134, true);
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    // 英文名 + 分隔线（原版为白色粗体）
     ctx.textAlign = 'center';
     ctx.font = '700 35px "Noto Sans SC",sans-serif';
-    ctx.fillStyle = '#ffb59d';
+    ctx.fillStyle = '#ffffff';
     ctx.fillText('T H E   B E S T   P L A C E   I I', w / 2, 262);
     ctx.strokeStyle = 'rgba(255,120,90,0.65)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(w / 2 - 210, 284); ctx.lineTo(w / 2 - 22, 284);
@@ -1367,9 +1404,7 @@
     x.fillStyle = 'rgba(238,32,48,0.92)';
     x.fillText('I', 74, 196); x.fillText('I', 438, 196);
     x.shadowBlur = 0;
-    x.font = '900 58px "Noto Serif SC","Songti SC","STSong",serif';
-    x.fillStyle = '#fff1e2';
-    x.fillText(A.jumbo2, 256, 104);
+    drawTourTitle(x, 256, 112, 62, false); // 吊屏同款手写签名体
     x.font = '700 27px "Noto Sans SC",sans-serif'; x.fillStyle = '#ffb59d';
     x.fillText('THE BEST PLACE II', 256, 152);
     x.font = '500 21px "Noto Sans SC",sans-serif'; x.fillStyle = 'rgba(255,222,200,0.9)';
@@ -1407,6 +1442,22 @@
     var band = new THREE.Mesh(new THREE.CylinderGeometry(33, 33, 1.15, 48, 1, true),
       new THREE.MeshBasicMaterial({ map: ribbonTex, side: THREE.BackSide, transparent: true, opacity: 0.92, fog: false }));
     band.position.y = 15.1; scene.add(band);
+  })();
+  /* 手写标题字体异步加载：字体到齐后重画主屏/侧屏底图与吊屏，
+     避免画布先用回退字体把标题定死 */
+  (function watchTitleFont() {
+    if (!document.fonts || !document.fonts.load) return;
+    var done = false;
+    function tryLoad() {
+      if (done) return;
+      document.fonts.load('120px "Zhi Mang Xing"', '最好的地方').then(function (faces) {
+        if (faces && faces.length) { done = true; ledBaseReady = false; drawLED(0); drawJumbo(); }
+      }).catch(function () { /* 字体加载失败时保留回退字体标题 */ });
+    }
+    tryLoad(); // 样式表若已生效（缓存命中），这一次就能拿到字体
+    var fl = document.getElementById('fontCss');
+    if (fl) fl.addEventListener('load', tryLoad); // 异步样式表到齐后再试
+    window.addEventListener('load', tryLoad);
   })();
 
   /* ---------- 灯光束 ---------- */
