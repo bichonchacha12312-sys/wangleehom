@@ -343,7 +343,7 @@
       <p class="verdict" id="verdict"></p>
       <p class="basis">
         模拟依据：TD Coliseum 公开演唱会座位图（末端舞台配置：舞台设在东端；各区排数与
-        座位号顺序按公开座位图，座位号自舞台侧一端起数；115A/116A/117A 包厢按字母排
+        座位号顺序按公开座位图，看台自舞台侧一端起数、内场每区自南端向北递增；115A/116A/117A 包厢按字母排
         Row A–C、每排 1–12 号建模）与 NHL 标准冰面尺寸
         （61 × 26 米）。舞台搭建细节（延伸台、屏幕）按该场馆标准演唱会配置模拟，
         实际制作以现场为准。参考：
@@ -366,7 +366,7 @@
         <label>排<select id="rowSel" aria-label="选择排"></select></label>
         <label>座位号<select id="seatSel" aria-label="选择座位号"></select></label>
       </div>
-      <p class="sub" style="margin:10px 0 0">视角取所选座位与下一号连座的正中（选到最后一号时取单座）。座位号自舞台侧一端起数，与场馆座位图一致。</p>
+      <p class="sub" style="margin:10px 0 0">视角取所选座位与下一号连座的正中（选到最后一号时取单座）。看台座位号自舞台侧一端起数，内场每区自南端向北递增，与场馆座位图一致。</p>
     </aside>
 
     <div id="nogl"><div class="box">
@@ -401,7 +401,7 @@
 
   var PITCH = 0.47; // 座宽约 0.47 米
   /* 全场馆座位模型：cx/cz 为第 1 排前沿中心，(ox,oz) 为朝场外方向（排数增加方向），
-     (tx,tz) 为座位号减小方向；座位号自舞台侧一端起数，与公开座位图一致 */
+     (tx,tz) 为座位号减小方向；看台座位号自舞台侧一端起数，内场见 floorSection */
   var SECTIONS = {
     '104': { cx: 20.5, cz: FRONT_Z, ox: 0.06, oz: 1, tx: 1, tz: 0, rowMin: 1, rowMax: 27, seats: 22, width: 8.2 },
     '105': { cx: 12.2, cz: FRONT_Z, ox: 0, oz: 1, tx: 1, tz: 0, rowMin: 1, rowMax: 21, seats: 22, width: 9.2 },
@@ -419,22 +419,25 @@
     '117': { cx: 9.5, cz: -FRONT_Z, ox: 0, oz: -1, tx: 1, tz: 0, rowMin: 10, rowMax: 21, seats: 20, width: 9.4 },
     '118': { cx: 19, cz: -FRONT_Z, ox: 0, oz: -1, tx: 1, tz: 0, rowMin: 10, rowMax: 27, seats: 22, width: 9.4 }
   };
-  /* 内场（Floor）与北侧内场包厢：地面层座位。Floor 行从舞台侧（东）向西递增，
-     座位号沿南北向排；包厢在北侧内场条带上，行向北递增 */
-  function floorSection(x0, x1, z0, z1, tz, label) {
-    return { cx: x1, cz: (z0 + z1) / 2, ox: -1, oz: 0, tx: 0, tz: tz,
+  /* 内场（Floor）与北侧内场包厢：地面层座位。Floor 行从舞台侧（东）向西递增；
+     包厢在北侧内场条带上，行向北递增。
+     内场座位号方向已按 Ticketmaster 本场座位坐标核对（FLD 1 号在南端、号越大越靠北；
+     FLF 11→14 号、FLE 10 号同向）：每区 1 号都在南端、向北递增，南北两侧不镜像。
+     (tx,tz) 是座位号减小方向，故全部内场区统一 tz = +1（向南）。 */
+  function floorSection(x0, x1, z0, z1, label) {
+    return { cx: x1, cz: (z0 + z1) / 2, ox: -1, oz: 0, tx: 0, tz: 1,
       rowMin: 1, rowMax: Math.floor((x1 - x0) / 1.05) + 1,
       seats: Math.floor((z1 - z0) / 0.62) + 1, width: (z1 - z0) + 0.2,
       flat: true, tread: 1.05, pitch: 0.62, baseY: 0, rect: [x0, z0, x1, z1], label: label };
   }
-  SECTIONS['A'] = floorSection(10, 23.5, 5.2, 11.2, 1, '内场 A 区');
-  SECTIONS['B'] = floorSection(2.5, 6.5, -2.4, 2.4, -1, '内场 B 区');
-  SECTIONS['C'] = floorSection(10, 23.5, -11.2, -5.2, -1, '内场 C 区');
-  SECTIONS['D'] = floorSection(-1, 8.5, 5.2, 11.2, 1, '内场 D 区');
-  SECTIONS['E'] = floorSection(-8, 1, -2.6, 2.6, -1, '内场 E 区');
-  SECTIONS['F'] = floorSection(-1, 8.5, -11.2, -5.2, -1, '内场 F 区');
-  SECTIONS['G'] = floorSection(-13, -2.5, 5.2, 11.2, 1, '内场 G 区');
-  SECTIONS['J'] = floorSection(-13, -2.5, -11.2, -5.2, -1, '内场 J 区');
+  SECTIONS['A'] = floorSection(10, 23.5, 5.2, 11.2, '内场 A 区');
+  SECTIONS['B'] = floorSection(2.5, 6.5, -2.4, 2.4, '内场 B 区');
+  SECTIONS['C'] = floorSection(10, 23.5, -11.2, -5.2, '内场 C 区');
+  SECTIONS['D'] = floorSection(-1, 8.5, 5.2, 11.2, '内场 D 区');
+  SECTIONS['E'] = floorSection(-8, 1, -2.6, 2.6, '内场 E 区');
+  SECTIONS['F'] = floorSection(-1, 8.5, -11.2, -5.2, '内场 F 区');
+  SECTIONS['G'] = floorSection(-13, -2.5, 5.2, 11.2, '内场 G 区');
+  SECTIONS['J'] = floorSection(-13, -2.5, -11.2, -5.2, '内场 J 区');
   function suiteSection(x0, x1, label) {
     /* 包厢是字母排：内部仍用 1/2/3 表示前后位置（1 最靠内场），显示时换成 Row A/B/C；
        每排座位号到 12 号，这样 116A Row C 11–12 这类座位选得到 */
@@ -1440,8 +1443,13 @@
      ================================================================ */
   var VIEWS = { stage: {}, thrust: {}, front: {}, jumbo: {}, west: {} };
   function computeViews() {
-    VIEWS.stage = { yaw: THREE.MathUtils.degToRad(bearing(SEAT.x, SEAT.z, PERFORMER.x, PERFORMER.z)), pitch: -0.13, fov: 55 };
-    VIEWS.thrust = { yaw: THREE.MathUtils.degToRad(bearing(SEAT.x, SEAT.z, THRUST.tipX, THRUST.z)), pitch: -0.15, fov: 55 };
+    /* 主舞台/延伸台俯仰角与吊屏一样按当前座位实时算：从坐姿眼高望向目标的仰角。
+       内场眼高低、目标在上方，pitch 为正（抬头）；高看台则为负（俯视）。
+       clamp ±0.6 rad 只防极端座位翻过头，正常座位算出的角度都在范围内。 */
+    var stagePitch = Math.atan2(PERFORMER.y - EYE.sit, dist2d(SEAT.x, SEAT.z, PERFORMER.x, PERFORMER.z));
+    VIEWS.stage = { yaw: THREE.MathUtils.degToRad(bearing(SEAT.x, SEAT.z, PERFORMER.x, PERFORMER.z)), pitch: THREE.MathUtils.clamp(stagePitch, -0.6, 0.6), fov: 55 };
+    var thrustPitch = Math.atan2(THRUST.deckY - EYE.sit, dist2d(SEAT.x, SEAT.z, THRUST.tipX, THRUST.z));
+    VIEWS.thrust = { yaw: THREE.MathUtils.degToRad(bearing(SEAT.x, SEAT.z, THRUST.tipX, THRUST.z)), pitch: THREE.MathUtils.clamp(thrustPitch, -0.6, 0.6), fov: 55 };
     VIEWS.front = { yaw: baseYaw, pitch: -0.05, fov: 58 };
     // 吊屏俯仰角按当前座位实时算：从坐姿眼高望向吊屏中心的仰角，座位越近越高、越远越平
     var jumboPitch = Math.atan2(JUMBO.y - EYE.sit, Math.hypot(JUMBO.x - SEAT.x, JUMBO.z - SEAT.z));
@@ -1451,6 +1459,11 @@
   computeViews();
   var view = { yaw: VIEWS.stage.yaw, pitch: VIEWS.stage.pitch, fov: 55 };
   var goal = { yaw: view.yaw, pitch: view.pitch, fov: 55 };
+  /* 拖动 yaw 的钳制中心 = 当前预设的 yaw（goView 时更新），不是座位正前方 baseYaw：
+     内场看延伸台/吊屏的预设 yaw 可以离 baseYaw 超过 129°，以 baseYaw 为中心钳制会让
+     一拖动就把 goal.yaw 拽回钳制边界、画面跳变。以当前预设为中心则五个预设都在范围内。 */
+  var yawCenter = goal.yaw;
+  function wrapRad(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var el = renderer.domElement;
@@ -1470,7 +1483,7 @@
     var prev = pointers.get(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
-      goal.yaw = THREE.MathUtils.clamp(goal.yaw - (e.clientX - prev.x) * 0.0032, baseYaw - 2.25, baseYaw + 2.25);
+      goal.yaw = THREE.MathUtils.clamp(goal.yaw - (e.clientX - prev.x) * 0.0032, yawCenter - 2.25, yawCenter + 2.25);
       goal.pitch = THREE.MathUtils.clamp(goal.pitch + (e.clientY - prev.y) * 0.0032, -0.6, 1.35);
       clearPresets();
     } else if (pointers.size === 2) {
@@ -1492,7 +1505,11 @@
   function clearPresets() { presetBtns.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); }
   function goView(name) {
     var v = VIEWS[name]; if (!v) return;
-    goal.yaw = v.yaw; goal.pitch = v.pitch; goal.fov = v.fov;
+    /* 取与当前 yaw 最接近的等价角，避免跨 ±180° 时绕远路转一圈；
+       同时把拖动钳制中心移到这个预设上，拖动不再跳变 */
+    goal.yaw = view.yaw + wrapRad(v.yaw - view.yaw);
+    yawCenter = goal.yaw;
+    goal.pitch = v.pitch; goal.fov = v.fov;
     if (reduced) { view.yaw = goal.yaw; view.pitch = goal.pitch; view.fov = goal.fov; }
     presetBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === name ? 'true' : 'false'); });
   }
