@@ -436,8 +436,11 @@
   SECTIONS['D'] = floorSection(-1, 8.5, 5.2, 11.2, '内场 D 区');
   SECTIONS['E'] = floorSection(-8, 1, -2.6, 2.6, '内场 E 区');
   SECTIONS['F'] = floorSection(-1, 8.5, -11.2, -5.2, '内场 F 区');
-  SECTIONS['G'] = floorSection(-13, -2.5, 5.2, 11.2, '内场 G 区');
-  SECTIONS['J'] = floorSection(-13, -2.5, -11.2, -5.2, '内场 J 区');
+  /* 西端 G/J 按 TicketIQ 公开演唱会座位图向西铺到接近西看台（图上西端内场块贴近
+     110/111/112 内沿，中央留空为 MIX 区），西缘留约 5 米横向走道；原有排位坐标不变，
+     只是向西多出后排。 */
+  SECTIONS['G'] = floorSection(-25.6, -2.5, 5.2, 11.2, '内场 G 区');
+  SECTIONS['J'] = floorSection(-25.6, -2.5, -11.2, -5.2, '内场 J 区');
   function suiteSection(x0, x1, label) {
     /* 包厢是字母排：内部仍用 1/2/3 表示前后位置（1 最靠内场），显示时换成 Row A/B/C；
        每排座位号到 12 号，这样 116A Row C 11–12 这类座位选得到 */
@@ -585,11 +588,14 @@
     g += '<rect x="' + px(-46) + '" y="' + py(30.5) + '" width="184" height="122" rx="13" fill="#0b1120"/>';
     // 内场地面
     g += rect(-RINK.hx, -RINK.hz, RINK.hx, RINK.hz, '#182236', 1);
-    // 内场座椅块（按官方座位图分块：东 A/B/C、中 D/E/F、西 G/J，西中为 MIX 不设座）
+    // 内场座椅块（按官方座位图分块：东 A/B/C、中 D/E/F、西 G/J 向西铺到近西看台，西中为 MIX 不设座）
     var fb = '#22314f';
-    g += rect(10, 5.2, 23.5, 11.2, fb, 1) + rect(-1, 5.2, 8.5, 11.2, fb, 1) + rect(-13, 5.2, -2.5, 11.2, fb, 1)
+    g += rect(10, 5.2, 23.5, 11.2, fb, 1) + rect(-1, 5.2, 8.5, 11.2, fb, 1) + rect(-25.6, 5.2, -2.5, 11.2, fb, 1)
        + rect(2.5, -2.4, 6.5, 2.4, fb, 1) + rect(-8, -2.6, 1, 2.6, fb, 1)
-       + rect(10, -11.2, 23.5, -5.2, fb, 1) + rect(-1, -11.2, 8.5, -5.2, fb, 1) + rect(-13, -11.2, -2.5, -5.2, fb, 1);
+       + rect(10, -11.2, 23.5, -5.2, fb, 1) + rect(-1, -11.2, 8.5, -5.2, fb, 1) + rect(-25.6, -11.2, -2.5, -5.2, fb, 1);
+    // 西中 MIX 调音区（G/J 之间、E 区以西的空地）
+    g += rect(-23, -3.2, -15, 3.2, '#3a3f52', 1);
+    g += '<text x="' + px(-19) + '" y="' + (py(0) + 2) + '" fill="#9aa6c4" font-size="6" text-anchor="middle">MIX</text>';
     // 北侧内场包厢 115A/116A/117A
     g += rect(-14, -14.3, 14, -11.8, '#2c4a7c', 0.9);
     // 延伸台 + 主舞台
@@ -807,6 +813,12 @@
   var rows106 = []; for (var r6 = 3; r6 <= 21; r6++) rows106.push(r6);
   detailedSection(3.9, FRONT_Z, 0, 1, rows106, null, SECTIONS['106'].width);   // 106 自第3排起，前两排不存在，不能生成悬空座椅
   detailedSection(20.5, FRONT_Z, 0.06, 1, rowsNear, null, SECTIONS['104'].width); // 104
+  // 西端 110–113 前 12 排同样逐排逐座：坐在西端看舞台时，相机前方的排不再是空台阶
+  var rowsWest = []; for (var rw = 1; rw <= 12; rw++) rowsWest.push(rw);
+  detailedSection(-30.6, 8.6, -0.92, 0.39, rowsWest, null, SECTIONS['110'].width);   // 110
+  detailedSection(-FRONT_X, 3.0, -1, 0, rowsWest, null, SECTIONS['111'].width);       // 111
+  detailedSection(-FRONT_X, -3.0, -1, 0, rowsWest, null, SECTIONS['112'].width);      // 112
+  detailedSection(-30.6, -8.6, -0.92, -0.39, rowsWest, null, SECTIONS['113'].width);  // 113
   // 其余下层看台：抽样观众点（远处氛围）
   function sparseCrowd(cx, cz, ox, oz, startRow, count, width, total) {
     var len = Math.sqrt(ox * ox + oz * oz); ox /= len; oz /= len;
@@ -825,10 +837,11 @@
   sparseCrowd(0, -FRONT_Z, 0, -1, 10, 12, 9.4, 130);
   sparseCrowd(9.5, -FRONT_Z, 0, -1, 10, 12, 9.4, 130);
   sparseCrowd(19, -FRONT_Z, 0, -1, 10, 18, 9.4, 160);
-  sparseCrowd(-FRONT_X, 3, -1, 0, 1, 21, 7.6, 150);
-  sparseCrowd(-FRONT_X, -3, -1, 0, 1, 25, 7.6, 170);
-  sparseCrowd(-30.6, 8.6, -0.92, 0.39, 1, 25, 8.4, 150);
-  sparseCrowd(-30.6, -8.6, -0.92, -0.39, 1, 25, 8.4, 150);
+  // 西端前 12 排已精细建模，抽样观众只补 13 排以后，避免与精细座椅重叠
+  sparseCrowd(-FRONT_X, 3, -1, 0, 13, 9, 7.6, 95);
+  sparseCrowd(-FRONT_X, -3, -1, 0, 13, 13, 7.6, 135);
+  sparseCrowd(-30.6, 8.6, -0.92, 0.39, 13, 13, 8.4, 135);
+  sparseCrowd(-30.6, -8.6, -0.92, -0.39, 13, 13, 8.4, 135);
   // 上层抽样
   for (var ui = 0; ui < 700; ui++) {
     var side = Math.random();
@@ -849,15 +862,50 @@
       if (Math.random() < 0.8) headPts.push({ x: x, y: 1.06, z: z + 0.04 });
     }
   }
-  // 内场座位按官方座位图分块：东 A/B/C、中 D/E/F、西 G/J（西中为 MIX 调音区，不设座）
+  /* 西端地面：哑光垫层盖住冰面盖板的高光，西端不再是一片发光的空渐变；
+     走道边线（横向走道 + 中央纵向走道两侧）把剩余空地切成可读的通道 */
+  box(22.5, 0.03, 24.5, mat(0x11141d, 1), -19.25, 0.035, 0); // 西端垫层 x -30.5…-8
+  var aisleTape = mat(0x6b5f3d, 1);
+  box(0.12, 0.02, 23, aisleTape, -26.3, 0.06, 0);            // G/J 西缘横向走道边线
+  box(18, 0.02, 0.12, aisleTape, -17, 0.06, 4.85);           // 中央走道南边线
+  box(18, 0.02, 0.12, aisleTape, -17, 0.06, -4.85);          // 中央走道北边线
+  // 内场座位按官方座位图分块：东 A/B/C、中 D/E/F、西 G/J 向西铺到近西看台（西中为 MIX 调音区，不设座）
   floorBlock(10, 23.5, 5.2, 11.2);    // Floor A（东南，近舞台）
   floorBlock(-1, 8.5, 5.2, 11.2);     // Floor D（南中）
-  floorBlock(-13, -2.5, 5.2, 11.2);   // Floor G（西南）
+  floorBlock(-25.6, -2.5, 5.2, 11.2); // Floor G（西南，向西延伸至横向走道）
   floorBlock(2.5, 6.5, -2.4, 2.4);    // Floor B（中东，延伸台尽头以西）
   floorBlock(-8, 1, -2.6, 2.6);       // Floor E（正中）
   floorBlock(10, 23.5, -11.2, -5.2);  // Floor C（东北，近舞台）
   floorBlock(-1, 8.5, -11.2, -5.2);   // Floor F（北中）
-  floorBlock(-13, -2.5, -11.2, -5.2); // Floor J（西北）
+  floorBlock(-25.6, -2.5, -11.2, -5.2); // Floor J（西北，向西延伸至横向走道）
+  /* 西中 MIX 调音区：G/J 之间、E 区以西的空地中央——围栏圈出的平台 + 调音台/灯光台，
+     按座位图上中央留空的位置建，尺寸为模拟估算 */
+  (function mixArea() {
+    var deck = mat(0x1a1e28, 0.9), dark = mat(0x12151f, 0.85), rail = mat(0x4a505e, 0.45, 0.6);
+    box(8, 0.06, 6.4, mat(0x0d1017, 1), -19, 0.05, 0);        // 围栏内地垫 x -23…-15
+    box(5.6, 0.35, 4.2, deck, -19, 0.2, 0);                   // 平台（台面高约 0.38 米）
+    box(0.8, 0.8, 3.6, dark, -17.7, 0.78, 0);                 // 调音台（东侧，操作员在其西面朝舞台）
+    box(0.7, 0.75, 2.2, dark, -20.6, 0.76, 0);                // 灯光台（西侧）
+    var screenMat = mat(0x0c141c, 0.5, 0, { emissive: new THREE.Color(0x2a4a66), emissiveIntensity: 0.85 });
+    [-1.2, 0, 1.2].forEach(function (z) {
+      var s = box(0.05, 0.5, 0.78, screenMat, -18.05, 1.42, z);
+      s.rotation.z = 0.28;                                    // 屏幕朝西倾斜，面向操作员
+    });
+    // 围栏：四边顶栏 + 立柱
+    box(8, 0.05, 0.05, rail, -19, 0.95, 3.2); box(8, 0.05, 0.05, rail, -19, 0.95, -3.2);
+    box(0.05, 0.05, 6.4, rail, -23, 0.95, 0); box(0.05, 0.05, 6.4, rail, -15, 0.95, 0);
+    for (var px3 = -23; px3 <= -15; px3 += 2) {
+      box(0.05, 0.95, 0.05, rail, px3, 0.48, 3.2); box(0.05, 0.95, 0.05, rail, px3, 0.48, -3.2);
+    }
+    [-3.2, -1.6, 0, 1.6, 3.2].forEach(function (z) {
+      box(0.05, 0.95, 0.05, rail, -23, 0.48, z); box(0.05, 0.95, 0.05, rail, -15, 0.48, z);
+    });
+    // 平台上的工作人员（站立，面朝舞台；与观众一样只是装饰人形）
+    headPts.push({ x: -18.7, y: 1.98, z: -1.1, st: 1 });
+    headPts.push({ x: -18.7, y: 1.98, z: 0.9, st: 1 });
+    headPts.push({ x: -21.4, y: 1.98, z: -0.5, st: 1 });
+    headPts.push({ x: -21.4, y: 1.98, z: 0.7, st: 1 });
+  })();
   // 延伸台两侧站立围观（Pit）
   for (var pi = 0; pi < 170; pi++) {
     var ang = Math.random() * Math.PI * 2, rad = 1.8 + Math.random() * 2.6;
