@@ -1,0 +1,1749 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>王力宏 12/9 · 座位视角模拟</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <style>
+      :root{
+        --bg:#04060b;
+        --panel:rgba(9,13,22,.82);
+        --panel-line:rgba(255,255,255,.10);
+        --ink:#eef1f8;
+        --muted:#9aa7bd;
+        --faint:#6b7790;
+        --gold:#ffb340;
+        --gold-ink:#1a1206;
+        --pink:#ff4d7e;
+        --cyan:#39c2d7;
+        --radius:14px;
+      }
+      *{ box-sizing:border-box; }
+      html,body{ height:100%; }
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+        overflow:hidden;
+        -webkit-font-smoothing:antialiased;
+      }
+      button{ font:inherit; color:inherit; }
+      #scene{ position:fixed; inset:0; }
+      #scene canvas{ display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+      #scene canvas:active{ cursor:grabbing; }
+
+      .glass{
+        background:var(--panel);
+        border:1px solid var(--panel-line);
+        border-radius:var(--radius);
+        backdrop-filter:blur(14px);
+        -webkit-backdrop-filter:blur(14px);
+        box-shadow:0 12px 32px rgba(0,0,0,.45);
+      }
+
+      /* ---------- header ---------- */
+      header{
+        position:fixed; top:14px; left:14px; z-index:20;
+        padding:12px 16px 11px; max-width:min(430px, calc(100vw - 120px));
+        pointer-events:none;
+      }
+      header .event{ font-size:12px; letter-spacing:.14em; color:var(--gold); font-weight:700; }
+      header h1{ margin:3px 0 2px; font-size:21px; line-height:1.25; font-weight:900; }
+      header h1 .thin{ font-weight:500; color:var(--muted); font-size:15px; }
+      header p{ margin:0; font-size:12.5px; color:var(--muted); line-height:1.5; }
+      header p.simnote{ margin-top:5px; font-size:11px; color:var(--faint); }
+
+      .topbtns{ position:fixed; top:14px; right:14px; z-index:30; display:flex; gap:8px; }
+      .topbtns button{
+        min-height:40px; padding:0 16px; border-radius:999px;
+        border:1px solid var(--panel-line); background:var(--panel); color:var(--ink);
+        backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+        font-weight:700; font-size:13.5px; cursor:pointer;
+      }
+      .topbtns button[aria-expanded="true"]{ background:var(--gold); color:var(--gold-ink); border-color:transparent; }
+      @media (max-width:760px){
+        .topbtns{ flex-direction:column; align-items:stretch; }
+        .topbtns button{ padding:0 12px; font-size:12.5px; }
+      }
+
+      /* ---------- hint ---------- */
+      #hint{
+        position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:15;
+        padding:7px 14px; border-radius:999px; font-size:12.5px; color:var(--muted);
+        background:rgba(9,13,22,.66); border:1px solid var(--panel-line);
+        backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+        white-space:nowrap; transition:opacity .6s ease; pointer-events:none;
+      }
+      #hint.gone{ opacity:0; }
+      @media (max-width:900px){ #hint{ display:none; } }
+
+      /* ---------- 3d labels ---------- */
+      #labels{ position:fixed; inset:0; z-index:10; pointer-events:none; overflow:hidden; }
+      .lbl{
+        position:absolute; left:0; top:0; transform:translate(-50%,-140%);
+        text-align:center; transition:opacity .25s ease; will-change:left,top;
+      }
+      .lbl .tag{
+        display:inline-block; padding:4px 9px; border-radius:8px;
+        background:rgba(5,8,14,.78); border:1px solid rgba(255,255,255,.16);
+        font-size:12px; font-weight:700; letter-spacing:.02em; white-space:nowrap;
+      }
+      .lbl .tag b{ color:var(--gold); font-weight:900; }
+      .lbl .dist{ display:block; margin-top:2px; font-size:11px; color:var(--muted); font-weight:500; }
+      .lbl::after{
+        content:""; display:block; width:7px; height:7px; margin:5px auto 0;
+        border-radius:50%; background:var(--gold);
+        box-shadow:0 0 0 3px rgba(255,179,64,.22), 0 0 12px rgba(255,179,64,.8);
+      }
+
+      /* ---------- bottom controls ---------- */
+      #controls{
+        position:fixed; left:50%; transform:translateX(-50%);
+        bottom:calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); z-index:20;
+        display:flex; flex-direction:column; align-items:center; gap:8px;
+        padding:10px; max-width:min(680px, calc(100vw - 20px));
+      }
+      #controlsBody{ display:flex; flex-direction:column; align-items:center; gap:8px; }
+      #controlsToggle{ display:none; }
+      @media (prefers-reduced-motion: reduce){ #controlsToggle .chev{ transition:none; } }
+      .crow{ display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px; }
+      .chip{
+        min-height:40px; padding:0 15px; border-radius:999px; cursor:pointer;
+        border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.05);
+        font-size:13.5px; font-weight:500; color:var(--ink); white-space:nowrap;
+        transition:background .2s ease, color .2s ease, border-color .2s ease;
+      }
+      .chip:hover{ background:rgba(255,255,255,.12); }
+      .chip[aria-pressed="true"]{ background:var(--gold); border-color:transparent; color:var(--gold-ink); font-weight:700; }
+      .vdiv{ width:1px; align-self:stretch; margin:4px 2px; background:rgba(255,255,255,.14); }
+      .zoomgrp{ display:flex; gap:6px; align-items:center; }
+      .zoomgrp .chip{ padding:0 13px; font-size:16px; line-height:1; }
+
+      /* ---------- info card ---------- */
+      #info{
+        position:fixed; top:66px; right:14px; z-index:25; width:324px;
+        max-height:calc(100dvh - 170px); overflow-y:auto; padding:16px 16px 13px;
+        scrollbar-width:thin;
+      }
+      #info h2{ margin:0 0 2px; font-size:15px; font-weight:900; }
+      #info .sub{ font-size:12px; color:var(--muted); margin:0 0 10px; }
+      #locator{ width:100%; height:auto; display:block; border-radius:10px; background:#070b14; border:1px solid rgba(255,255,255,.07); }
+      #locator text{ font-family:inherit; }
+      .facts{ margin:12px 0 0; padding:0; list-style:none; }
+      .facts li{
+        display:flex; justify-content:space-between; align-items:baseline; gap:12px;
+        padding:7px 0; border-top:1px solid rgba(255,255,255,.07); font-size:13px;
+      }
+      .facts li:first-child{ border-top:none; }
+      .facts .k{ color:var(--muted); flex:none; }
+      .facts .v{ font-weight:700; text-align:right; font-variant-numeric:tabular-nums; }
+      .facts .v em{ font-style:normal; color:var(--gold); }
+      #info .verdict{ font-size:13px; line-height:1.75; color:#dbe2ef; margin:12px 0 0; }
+      #info .verdict b{ color:var(--gold); font-weight:700; }
+      #info .basis{ font-size:11.5px; line-height:1.65; color:var(--faint); margin:12px 0 0; }
+      #info .basis a{ color:#b9c6dd; text-underline-offset:2px; }
+
+      /* ---------- custom panel ---------- */
+      #custom{
+        position:fixed; top:66px; right:14px; z-index:25; width:324px;
+        max-height:calc(100dvh - 170px); overflow-y:auto; padding:16px;
+        scrollbar-width:thin;
+      }
+      #custom h2{ margin:0 0 2px; font-size:15px; font-weight:900; }
+      #custom .sub{ font-size:12px; color:var(--muted); margin:0; line-height:1.6; }
+      .lblrow{ font-size:12px; color:var(--muted); margin:14px 0 7px; font-weight:700; letter-spacing:.08em; }
+      .selrow{ display:flex; gap:8px; }
+      .selrow label{ flex:1; display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); min-width:0; }
+      .selrow select{
+        min-height:40px; border-radius:10px; padding:0 6px; width:100%;
+        background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14);
+        color:var(--ink); font:inherit; font-size:14px; font-weight:500;
+      }
+      .selrow select option{ background:#0d1420; color:var(--ink); }
+      .selrow select:disabled{ opacity:.45; }
+      @media (max-width:760px){
+        #custom{
+          top:auto; bottom:calc(204px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          left:12px; right:12px; width:auto; max-height:calc(100dvh - 296px);
+        }
+      }
+      @media (max-width:760px){
+        #info{
+          top:auto; bottom:calc(204px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          left:12px; right:12px; width:auto; max-height:calc(100dvh - 296px);
+        }
+        header{ max-width:calc(100vw - 128px); padding:10px 13px 9px; }
+        header h1{ font-size:18px; }
+        header p{ display:none; }
+        header p.simnote{ display:block; }
+      }
+
+      /* ---------- 开场选座引导 ---------- */
+      #welcome{
+        position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center;
+        padding:18px; background:rgba(3,5,10,.55);
+        backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px);
+        transition:opacity .45s ease;
+      }
+      #welcome.gone{ opacity:0; pointer-events:none; }
+      #welcome .card{ width:min(430px, 100%); padding:22px 20px 18px; max-height:calc(100dvh - 36px); overflow-y:auto; scrollbar-width:thin; }
+      #welcome .wevent{ font-size:11.5px; letter-spacing:.12em; color:var(--gold); font-weight:700; }
+      #welcome h2{ margin:5px 0 6px; font-size:21px; font-weight:900; line-height:1.3; }
+      #welcome .sub{ margin:0; font-size:13px; line-height:1.65; color:var(--muted); }
+      .wfield{ margin-top:12px; }
+      .wfield label{ display:block; font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:5px; letter-spacing:.06em; }
+      .wfield select{
+        width:100%; min-height:54px; border-radius:12px; padding:0 12px;
+        background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.16);
+        color:var(--ink); font:inherit; font-size:16px; font-weight:500;
+      }
+      .wfield select option, .wfield select optgroup{ background:#0d1420; color:var(--ink); }
+      .wfield select:disabled{ opacity:.45; }
+      #wPreview{ margin:14px 0 0; font-size:13.5px; line-height:1.6; color:var(--ink); min-height:22px; }
+      #wPreview b{ color:var(--gold); }
+      #enterBtn{
+        width:100%; min-height:54px; margin-top:12px; border:none; border-radius:12px;
+        background:var(--gold); color:var(--gold-ink); font-size:16px; font-weight:900; cursor:pointer;
+      }
+      #enterBtn:disabled{ background:rgba(255,255,255,.10); color:var(--faint); cursor:default; }
+      #skipBtn{
+        width:100%; min-height:48px; margin-top:9px; border-radius:12px; cursor:pointer;
+        background:transparent; border:1px solid rgba(255,255,255,.16); color:var(--muted); font-size:14px; font-weight:500;
+      }
+
+      /* ---------- 手机端：更大的按钮，单手可达 ---------- */
+      @media (max-width:760px){
+        .chip{ min-height:50px; padding:0 17px; font-size:14.5px; }
+        .zoomgrp{ gap:8px; }
+        .zoomgrp .chip{ min-width:54px; min-height:54px; padding:0; font-size:21px; }
+        .topbtns button{ min-height:48px; padding:0 15px; font-size:14px; }
+        .selrow select{ min-height:52px; font-size:16px; }
+        #controls{ padding:8px 12px 12px; gap:6px; }
+        #controlsToggle{
+          display:inline-flex; align-items:center; justify-content:center; gap:6px;
+          min-height:40px; min-width:112px; padding:0 16px; border-radius:999px; cursor:pointer;
+          border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.05);
+          font-size:13px; font-weight:700; color:var(--muted); white-space:nowrap;
+          -webkit-tap-highlight-color:transparent;
+        }
+        #controlsToggle:active{ background:rgba(255,255,255,.14); color:var(--ink); }
+        #controlsToggle .chev{ font-size:15px; line-height:1; transition:transform .25s ease; }
+        #controls.collapsed{ padding:6px; border-radius:999px; }
+        #controls.collapsed #controlsBody{ display:none; }
+        #controls.collapsed #controlsToggle{ min-height:44px; min-width:132px; color:var(--ink); }
+        #controls.collapsed #controlsToggle .chev{ transform:rotate(180deg); }
+        body.controls-collapsed #info,
+        body.controls-collapsed #custom{
+          bottom:calc(78px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          max-height:calc(100dvh - 170px);
+        }
+        #welcome{ align-items:flex-end; padding:12px; }
+        #welcome .card{ max-height:calc(100dvh - 24px); }
+      }
+
+      /* ---------- error / fallback ---------- */
+      #err{
+        position:fixed; inset:auto 14px 14px 14px; z-index:50; display:none;
+        padding:12px 16px; border-radius:12px; font-size:13px; line-height:1.6;
+        background:rgba(80,16,28,.92); border:1px solid rgba(255,120,140,.5); color:#ffd9de;
+        white-space:pre-wrap; word-break:break-word;
+      }
+      #nogl{
+        position:fixed; inset:0; z-index:40; display:none; place-items:center; padding:24px;
+        background:var(--bg); text-align:center;
+      }
+      #nogl .box{ max-width:420px; }
+      #nogl h2{ font-size:19px; margin:0 0 8px; }
+      #nogl p{ color:var(--muted); font-size:14px; line-height:1.7; margin:0; }
+    </style>
+  </head>
+  <body>
+    <div id="scene" aria-label="3D 座位视角模拟画面"></div>
+    <div id="labels" aria-hidden="true"></div>
+
+    <div id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+      <div class="card glass">
+        <div class="wevent">王力宏 LEEHOM WANG · TD COLISEUM · 2026年12月9日</div>
+        <h2 id="welcomeTitle">先选你的座位，再进去看</h2>
+        <p class="sub">选好区、排、座位号，视角就会坐到那个位置上——舞台、延伸台和大屏离你多远、要不要转头，一看就知道。之后随时能换个座位比较。</p>
+        <div class="wfield">
+          <label for="wSecSel">区</label>
+          <select id="wSecSel" aria-label="选择区"></select>
+        </div>
+        <div class="wfield">
+          <label for="wRowSel">排</label>
+          <select id="wRowSel" aria-label="选择排"></select>
+        </div>
+        <div class="wfield">
+          <label for="wSeatSel">座位号</label>
+          <select id="wSeatSel" aria-label="选择座位号"></select>
+        </div>
+        <p id="wPreview" aria-live="polite">先选一个区开始。</p>
+        <button id="enterBtn" disabled>进入我的座位视角</button>
+        <button id="skipBtn">先看全场，稍后再选</button>
+      </div>
+    </div>
+
+    <header class="glass">
+      <div class="event" id="eventLine">王力宏 LEEHOM WANG · TD COLISEUM, HAMILTON · 2026年12月9日</div>
+      <h1><span id="seatTitle">先选一个座位</span> <span class="thin">—— 看看坐在这里看出去什么样</span></h1>
+      <p>第一人称 3D 视角模拟：选好区、排、座位号，相机就架到那个座位上，按场馆演唱会座位图与标准场地尺寸建模。</p>
+      <p class="simnote">舞台、延伸台与屏幕按场馆标准布局模拟，本场实际布置以现场为准。</p>
+    </header>
+
+    <div class="topbtns">
+      <button id="customBtn" aria-expanded="true" aria-controls="custom">选座位</button>
+      <button id="infoBtn" aria-expanded="false" aria-controls="info">座位数据</button>
+    </div>
+
+    <div id="hint">先选好座位 · 选好后拖动画面环顾 · 滚轮 / 双指缩放</div>
+
+    <nav id="controls" class="glass" aria-label="视角控制">
+      <button id="controlsToggle" aria-expanded="true" aria-controls="controlsBody">
+        <span id="controlsToggleLabel">收起</span><span class="chev" aria-hidden="true">⌄</span>
+      </button>
+      <div id="controlsBody">
+        <div class="crow">
+          <button class="chip" data-view="stage" aria-pressed="true">主舞台</button>
+          <button class="chip" data-view="thrust" aria-pressed="false">延伸台</button>
+          <button class="chip" data-view="front" aria-pressed="false">正前方</button>
+          <button class="chip" data-view="jumbo" aria-pressed="false">中央吊屏</button>
+          <button class="chip" data-view="west" aria-pressed="false">对面看台</button>
+        </div>
+        <div class="crow">
+          <button class="chip" id="postureBtn" aria-pressed="false">站姿</button>
+          <button class="chip" id="labelBtn" aria-pressed="true">标注</button>
+          <span class="zoomgrp">
+            <button class="chip" id="zoomOut" aria-label="拉远">−</button>
+            <button class="chip" id="zoomIn" aria-label="拉近">＋</button>
+          </span>
+        </div>
+      </div>
+    </nav>
+
+    <aside id="info" class="glass" aria-label="座位数据与点评">
+      <h2>这个座位怎么样</h2>
+      <p class="sub" id="infoSub">还没选座位——选好区、排、座位号，这里会显示这个位置的距离和视角点评。</p>
+      <svg id="locator" viewBox="0 0 208 144" role="img" aria-label="场馆俯视定位图：选好座位后，红点会标出你的座位位置"></svg>
+      <p class="sub" style="margin:10px 0 0">以下数字由本页 3D 模型按场馆标准布局量得，是模拟估算，不是本场官方数据。</p>
+      <ul class="facts" id="facts"></ul>
+      <p class="verdict" id="verdict"></p>
+      <p class="basis">
+        模拟依据：TD Coliseum 公开演唱会座位图（末端舞台配置：舞台设在东端；各区排数与
+        座位号顺序按公开座位图，座位号自舞台侧一端起数；115A/116A/117A 包厢按字母排
+        Row A–C、每排 1–12 号建模）与 NHL 标准冰面尺寸
+        （61 × 26 米）。舞台搭建细节（延伸台、屏幕）按该场馆标准演唱会配置模拟，
+        实际制作以现场为准。参考：
+        <a href="https://www.ticketiq.com/td-coliseum-seating-chart/" target="_blank" rel="noopener">TicketIQ 场馆座位图</a> ·
+        <a href="https://aviewfrommyseat.com/venue/TD+Coliseum/105/" target="_blank" rel="noopener">105区实拍视角</a>
+      </p>
+    </aside>
+
+    <aside id="custom" class="glass" aria-label="选择座位">
+      <h2>选你的座位</h2>
+      <p class="sub">依次选好区、排、座位号，3D 视角会立刻坐到那个位置——看到的画面就是坐在那里看出去的样子。想换个位置比较，改任意一项就行。</p>
+      <div class="lblrow">座位</div>
+      <div class="selrow">
+        <label>区<select id="secSel" aria-label="选择区"></select></label>
+        <label>排<select id="rowSel" aria-label="选择排"></select></label>
+        <label>座位号<select id="seatSel" aria-label="选择座位号"></select></label>
+      </div>
+      <p class="sub" style="margin:10px 0 0">视角取所选座位与下一号连座的正中（选到最后一号时取单座）。座位号自舞台侧一端起数，与场馆座位图一致。</p>
+    </aside>
+
+    <div id="nogl"><div class="box">
+      <h2>这个设备没能打开 3D</h2>
+      <p id="noglText">这台设备没能打开 3D 视角模拟。换一台支持 WebGL 的设备打开本页，选好座位后就能看到坐在那里看舞台的完整模拟画面。</p>
+    </div></div>
+
+    <div id="err" role="alert"></div>
+
+    <script>
+      window.__errs = [];
+      window.addEventListener('error', function (e) {
+        var el = document.getElementById('err');
+        if (el) { el.style.display = 'block'; el.textContent = '页面出错：' + (e.message || e.type); }
+      });
+    </script>
+    <script src="assets/three.min.js"></script>
+    <script>
+(function () {
+  'use strict';
+
+  /* ================================================================
+     几何基准（单位：米）—— 页面所有距离/角度都由这组常数算出，
+     与 3D 场景用同一套坐标，保证数字和画面一致。
+     坐标：x 向东（舞台端），z 向南（105区一侧），y 向上，原点为场地中心。
+     ================================================================ */
+  var RINK = { hx: 30.5, hz: 13 };                    // NHL 标准冰面 61 × 26
+  var FRONT_Z = 14.2;                                  // 南侧下层看台第 1 排前沿 |z|
+  var FRONT_X = 31.7;                                  // 两端第 1 排前沿 |x|
+  var TREAD = 0.85;                                    // 每排进深
+  function rowH(r) { return 0.9 + 0.38 * (r - 1) + 0.008 * (r - 1) * (r - 1); } // 第 r 排台面高
+
+  var PITCH = 0.47; // 座宽约 0.47 米
+  /* 全场馆座位模型：cx/cz 为第 1 排前沿中心，(ox,oz) 为朝场外方向（排数增加方向），
+     (tx,tz) 为座位号减小方向；座位号自舞台侧一端起数，与公开座位图一致 */
+  var SECTIONS = {
+    '104': { cx: 20.5, cz: FRONT_Z, ox: 0.06, oz: 1, tx: 1, tz: 0, rowMin: 1, rowMax: 27, seats: 22, width: 8.2 },
+    '105': { cx: 12.2, cz: FRONT_Z, ox: 0, oz: 1, tx: 1, tz: 0, rowMin: 1, rowMax: 21, seats: 22, width: 9.2 },
+    '106': { cx: 3.9, cz: FRONT_Z, ox: 0, oz: 1, tx: 1, tz: 0, rowMin: 3, rowMax: 21, seats: 20, width: 8.6 },
+    '107': { cx: -4.4, cz: FRONT_Z, ox: 0, oz: 1, tx: 1, tz: 0, rowMin: 1, rowMax: 21, seats: 20, width: 8.6 },
+    '108': { cx: -12.7, cz: FRONT_Z, ox: 0, oz: 1, tx: 1, tz: 0, rowMin: 1, rowMax: 21, seats: 20, width: 8.6 },
+    '109': { cx: -21, cz: FRONT_Z, ox: 0, oz: 1, tx: 1, tz: 0, rowMin: 1, rowMax: 25, seats: 20, width: 8.6 },
+    '110': { cx: -30.6, cz: 8.6, ox: -0.92, oz: 0.39, tx: 0.39, tz: 0.92, rowMin: 1, rowMax: 25, seats: 18, width: 8.4 },
+    '111': { cx: -FRONT_X, cz: 3.0, ox: -1, oz: 0, tx: 0, tz: 1, rowMin: 1, rowMax: 21, seats: 18, width: 7.6 },
+    '112': { cx: -FRONT_X, cz: -3.0, ox: -1, oz: 0, tx: 0, tz: 1, rowMin: 1, rowMax: 25, seats: 18, width: 7.6 },
+    '113': { cx: -30.6, cz: -8.6, ox: -0.92, oz: -0.39, tx: -0.39, tz: 0.92, rowMin: 1, rowMax: 25, seats: 18, width: 8.4 },
+    '114': { cx: -19, cz: -FRONT_Z, ox: 0, oz: -1, tx: 1, tz: 0, rowMin: 1, rowMax: 25, seats: 20, width: 9.4 },
+    '115': { cx: -9.5, cz: -FRONT_Z, ox: 0, oz: -1, tx: 1, tz: 0, rowMin: 10, rowMax: 21, seats: 20, width: 9.4 },
+    '116': { cx: 0, cz: -FRONT_Z, ox: 0, oz: -1, tx: 1, tz: 0, rowMin: 10, rowMax: 21, seats: 20, width: 9.4 },
+    '117': { cx: 9.5, cz: -FRONT_Z, ox: 0, oz: -1, tx: 1, tz: 0, rowMin: 10, rowMax: 21, seats: 20, width: 9.4 },
+    '118': { cx: 19, cz: -FRONT_Z, ox: 0, oz: -1, tx: 1, tz: 0, rowMin: 10, rowMax: 27, seats: 22, width: 9.4 }
+  };
+  /* 内场（Floor）与北侧内场包厢：地面层座位。Floor 行从舞台侧（东）向西递增，
+     座位号沿南北向排；包厢在北侧内场条带上，行向北递增 */
+  function floorSection(x0, x1, z0, z1, tz, label) {
+    return { cx: x1, cz: (z0 + z1) / 2, ox: -1, oz: 0, tx: 0, tz: tz,
+      rowMin: 1, rowMax: Math.floor((x1 - x0) / 1.05) + 1,
+      seats: Math.floor((z1 - z0) / 0.62) + 1, width: (z1 - z0) + 0.2,
+      flat: true, tread: 1.05, pitch: 0.62, baseY: 0, rect: [x0, z0, x1, z1], label: label };
+  }
+  SECTIONS['A'] = floorSection(10, 23.5, 5.2, 11.2, 1, '内场 A 区');
+  SECTIONS['B'] = floorSection(2.5, 6.5, -2.4, 2.4, -1, '内场 B 区');
+  SECTIONS['C'] = floorSection(10, 23.5, -11.2, -5.2, -1, '内场 C 区');
+  SECTIONS['D'] = floorSection(-1, 8.5, 5.2, 11.2, 1, '内场 D 区');
+  SECTIONS['E'] = floorSection(-8, 1, -2.6, 2.6, -1, '内场 E 区');
+  SECTIONS['F'] = floorSection(-1, 8.5, -11.2, -5.2, -1, '内场 F 区');
+  SECTIONS['G'] = floorSection(-13, -2.5, 5.2, 11.2, 1, '内场 G 区');
+  SECTIONS['J'] = floorSection(-13, -2.5, -11.2, -5.2, -1, '内场 J 区');
+  function suiteSection(x0, x1, label) {
+    /* 包厢是字母排：内部仍用 1/2/3 表示前后位置（1 最靠内场），显示时换成 Row A/B/C；
+       每排座位号到 12 号，这样 116A Row C 11–12 这类座位选得到 */
+    return { cx: (x0 + x1) / 2, cz: -11.8, ox: 0, oz: -1, tx: 1, tz: 0,
+      rowMin: 1, rowMax: 3, seats: 12, width: x1 - x0, letterRows: true,
+      flat: true, tread: 0.95, pitch: 0.55, baseY: 0.3, rect: [x0, -14.3, x1, -11.8], label: label };
+  }
+  SECTIONS['115A'] = suiteSection(-14, -4.7, '115A 内场包厢');
+  SECTIONS['116A'] = suiteSection(-4.7, 4.7, '116A 内场包厢');
+  SECTIONS['117A'] = suiteSection(4.7, 14, '117A 内场包厢');
+  Object.keys(SECTIONS).forEach(function (k) {
+    var s = SECTIONS[k];
+    var l1 = Math.hypot(s.ox, s.oz); s.ox /= l1; s.oz /= l1;
+    var l2 = Math.hypot(s.tx, s.tz); s.tx /= l2; s.tz /= l2;
+  });
+  var SEC105 = SECTIONS['105'];
+  var state = { sec: null, row: null, seat: null }; // 不预设座位：等用户自己选好区/排/座位号，相机才坐过去
+  function hasSeat() { return !!(state.sec && state.row && state.seat); }
+  function seatPosFor(sec, row, seatNum) { // seatNum 可传 x.5 表示连座中点
+    var tread = sec.tread || TREAD, pitch = sec.pitch || PITCH;
+    var d = (row - 1) * tread + 0.38;
+    var off = ((sec.seats - 1) / 2 - (seatNum - 0.5)) * pitch;
+    return { x: sec.cx + sec.ox * d + sec.tx * off, z: sec.cz + sec.oz * d + sec.tz * off, platformY: sec.flat ? (sec.baseY || 0) : rowH(row) };
+  }
+  function currentSeatPos() {
+    var sec = SECTIONS[state.sec];
+    return seatPosFor(sec, state.row, state.seat < sec.seats ? state.seat + 0.5 : state.seat);
+  }
+  // 未选座位时相机停在西南高处看全场概览；选好座位后 SEAT/EYE/baseYaw 会换成所选座位的数值
+  var SEAT = { x: -30, z: 24, platformY: 17 };
+  var EYE = { sit: SEAT.platformY + 1.18, stand: SEAT.platformY + 1.62 };
+  var baseYaw = 1.19; // 概览位置朝舞台方向的 yaw（选座后按座位朝向重算）
+
+  var STAGE = { frontX: 26, backX: 38, halfW: 10, deckY: 1.6, wallX: 37.6, wallH: 11 };
+  var PERFORMER = { x: 29.5, z: 0, y: STAGE.deckY + 1.75 };
+  var THRUST = { tipX: 10, z: 0, deckY: 1.5 };
+  var SCREEN_S = { x: 30, z: 12.5, y: 6.2 };           // 南侧大屏（近）
+  var JUMBO = { x: 0, z: 0, y: 17.2 };                 // 中央吊屏
+  var WEST = { x: -FRONT_X, z: 0, y: 8 };              // 对面（西端）看台
+
+  function dist2d(ax, az, bx, bz) { var dx = bx - ax, dz = bz - az; return Math.sqrt(dx * dx + dz * dz); }
+  function bearing(ax, az, bx, bz) { return Math.atan2(bx - ax, -(bz - az)) * 180 / Math.PI; } // 0=正前方(北), 正=向右
+
+  /* ---------------- 数据面板（按当前座位动态计算） ---------------- */
+  function wrapDeg(a) { return ((a + 540) % 360) - 180; }
+  function relDir(rel) { // 相对座位正前方：正=右
+    if (Math.abs(rel) <= 8) return '几乎正前方';
+    return '正前方偏' + (rel > 0 ? '右' : '左') + ' ' + Math.round(Math.abs(rel)) + '°';
+  }
+  function computeMetrics() {
+    var baseDeg = baseYaw * 180 / Math.PI;
+    var bStage = bearing(SEAT.x, SEAT.z, PERFORMER.x, PERFORMER.z);
+    var bThrust = bearing(SEAT.x, SEAT.z, THRUST.tipX, THRUST.z);
+    return {
+      dStageFront: dist2d(SEAT.x, SEAT.z, STAGE.frontX, 0),
+      dPerformer: dist2d(SEAT.x, SEAT.z, PERFORMER.x, PERFORMER.z),
+      relStage: wrapDeg(bStage - baseDeg),
+      relThrust: wrapDeg(bThrust - baseDeg),
+      stageWidth: Math.abs(wrapDeg(
+        bearing(SEAT.x, SEAT.z, STAGE.frontX, STAGE.halfW) -
+        bearing(SEAT.x, SEAT.z, STAGE.frontX, -STAGE.halfW))),
+      dThrust: dist2d(SEAT.x, SEAT.z, THRUST.tipX, THRUST.z),
+      dScreen: Math.min(
+        dist2d(SEAT.x, SEAT.z, SCREEN_S.x, SCREEN_S.z),
+        dist2d(SEAT.x, SEAT.z, SCREEN_S.x, -SCREEN_S.z))
+    };
+  }
+  function secName() { var s = SECTIONS[state.sec]; return s && s.label ? s.label : (state.sec + '区'); }
+  function rowLabel(sec, row) { // 包厢显示字母排（Row A/B/C），其余区仍是数字排
+    return sec && sec.letterRows ? 'Row ' + String.fromCharCode(64 + row) : row + '排';
+  }
+  function seatLabel() {
+    var sec = SECTIONS[state.sec];
+    return secName() + ' ' + rowLabel(sec, state.row) + ' ' +
+      (state.seat < sec.seats ? state.seat + '–' + (state.seat + 1) + '号' : state.seat + '号');
+  }
+  function renderInfo() {
+    if (!hasSeat()) {
+      document.getElementById('seatTitle').textContent = '先选一个座位';
+      document.getElementById('infoSub').textContent = '还没选座位——选好区、排、座位号，这里会显示这个位置的距离和视角点评。';
+      document.getElementById('facts').innerHTML = '';
+      document.getElementById('verdict').innerHTML = '点右上角「选座位」，依次选好<b>区、排、座位号</b>，3D 视角会立刻坐到那个位置，你就能看到坐在那里看舞台是什么样、离舞台多远。';
+      var ng0 = document.getElementById('noglText');
+      if (ng0) ng0.textContent = '这台设备没能打开 3D 视角模拟。换一台支持 WebGL 的设备打开本页，选好座位后就能看到坐在那里看舞台的完整模拟画面。';
+      return;
+    }
+    var m = computeMetrics();
+    var sec = SECTIONS[state.sec];
+    document.getElementById('seatTitle').textContent = seatLabel();
+    document.getElementById('infoSub').textContent = secName() + ' · ' + rowLabel(sec, state.row) + ' · ' +
+      (state.seat < sec.seats ? state.seat + '–' + (state.seat + 1) + '号（双人连座，视角取两座正中）' : state.seat + '号');
+    var facts = [
+      ['到舞台前沿', '约 <em>' + Math.round(m.dStageFront) + '</em> 米'],
+      ['到主舞台中央（歌手位置）', '约 <em>' + Math.round(m.dPerformer) + '</em> 米'],
+      ['主舞台方位', '<em>' + relDir(m.relStage) + '</em>'],
+      ['主舞台在视野中的宽度', '约 <em>' + Math.round(m.stageWidth) + '°</em>'],
+      ['延伸台尽头', '约 <em>' + Math.round(m.dThrust) + '</em> 米 · ' + relDir(m.relThrust)],
+      ['侧屏（较近一侧）', '约 <em>' + Math.round(m.dScreen) + '</em> 米'],
+      sec.flat
+        ? ['你的高度', '内场地面层 · 座椅就摆在场馆地面上']
+        : ['你的高度', '第 ' + state.row + ' 排 · 高出内场地面约 <em>' + SEAT.platformY.toFixed(1) + '</em> 米'],
+      sec.flat
+        ? ['遮挡', '前方是内场其他排座椅 · 前排观众<em>可能挡住</em>部分视线']
+        : ['遮挡', '模拟布局下<em>无</em> · 前方为内场座椅区']
+    ];
+    document.getElementById('facts').innerHTML = facts.map(function (f) {
+      return '<li><span class="k">' + f[0] + '</span><span class="v">' + f[1] + '</span></li>';
+    }).join('');
+    var stagePhrase = Math.abs(m.relStage) <= 8
+      ? '主舞台几乎正对着你，不用怎么转头'
+      : '主舞台在正前方偏' + (m.relStage > 0 ? '右' : '左') + '约 <b>' + Math.round(Math.abs(m.relStage)) + '°</b>，坐下要把头往' + (m.relStage > 0 ? '右' : '左') + '转一点';
+    var thrustPhrase = Math.abs(m.relThrust) <= 10
+      ? '、几乎正对着你'
+      : '、在正前方偏' + (m.relThrust > 0 ? '右' : '左') + '约 ' + Math.round(Math.abs(m.relThrust)) + '°';
+    if (sec.flat) {
+      document.getElementById('verdict').innerHTML =
+        '按场馆标准末端舞台布局模拟，你坐在内场地面层，' + stagePhrase + '。舞台台面高约 1.6 米，坐着看基本平视；延伸台伸到内场中段，尽头离你约 <b>' +
+        Math.round(m.dThrust) + ' 米</b>' + thrustPhrase + '——歌手走到延伸台时非常近。前方就是内场其他排座椅，前排观众坐着时一般不挡，但前面的人站起来时，低处座位容易被挡住下半个舞台；较近一侧的大屏离你约 ' +
+        Math.round(m.dScreen) + ' 米，看特写很清楚。';
+    } else {
+      document.getElementById('verdict').innerHTML =
+        '按场馆标准末端舞台布局模拟，' + stagePhrase + '，但整个舞台、两块侧屏都收在一个视野里。延伸台伸到内场中段，尽头离你约 <b>' +
+        Math.round(m.dThrust) + ' 米</b>' + thrustPhrase + '——歌手走到延伸台时是全场离你最近的时刻。在这个布局下前方没有遮挡：你比内场地面高出约 ' +
+        SEAT.platformY.toFixed(1) + ' 米，视线越过内场人群直达舞台；较近一侧的大屏离你约 ' + Math.round(m.dScreen) + ' 米，看特写非常清楚。';
+    }
+    var ng = document.getElementById('noglText');
+    if (ng) ng.textContent = '你的座位在 ' + seatLabel() + '：主舞台在' + relDir(m.relStage) + '、约 ' + Math.round(m.dPerformer) +
+      ' 米；延伸台尽头约 ' + Math.round(m.dThrust) + ' 米；前方无遮挡，侧屏约 ' + Math.round(m.dScreen) +
+      ' 米。换一台支持 WebGL 的设备打开本页可以看到完整的 3D 视角模拟。';
+  }
+  renderInfo();
+
+  /* ---------------- 俯视定位图（与场景同一套坐标，随座位重绘） ---------------- */
+  function drawLocator() {
+    var S = 2, OX = 104, OY = 72; // px = (wx*S + OX), py = (OY - wz*S)（北向上）
+    function px(x) { return (x * S + OX).toFixed(1); }
+    function py(z) { return (OY - z * S).toFixed(1); }
+    function rect(x0, z0, x1, z1, fill, op, extra) {
+      return '<rect x="' + px(x0) + '" y="' + py(z1) + '" width="' + ((x1 - x0) * S).toFixed(1) +
+        '" height="' + ((z1 - z0) * S).toFixed(1) + '" rx="2" fill="' + fill + '" opacity="' + op + '"' + (extra || '') + '/>';
+    }
+    var g = '';
+    // 看台外圈
+    g += '<rect x="' + px(-50) + '" y="' + py(34) + '" width="200" height="136" rx="16" fill="#101827"/>';
+    g += '<rect x="' + px(-46) + '" y="' + py(30.5) + '" width="184" height="122" rx="13" fill="#0b1120"/>';
+    // 内场地面
+    g += rect(-RINK.hx, -RINK.hz, RINK.hx, RINK.hz, '#182236', 1);
+    // 内场座椅块（按官方座位图分块：东 A/B/C、中 D/E/F、西 G/J，西中为 MIX 不设座）
+    var fb = '#22314f';
+    g += rect(10, 5.2, 23.5, 11.2, fb, 1) + rect(-1, 5.2, 8.5, 11.2, fb, 1) + rect(-13, 5.2, -2.5, 11.2, fb, 1)
+       + rect(2.5, -2.4, 6.5, 2.4, fb, 1) + rect(-8, -2.6, 1, 2.6, fb, 1)
+       + rect(10, -11.2, 23.5, -5.2, fb, 1) + rect(-1, -11.2, 8.5, -5.2, fb, 1) + rect(-13, -11.2, -2.5, -5.2, fb, 1);
+    // 北侧内场包厢 115A/116A/117A
+    g += rect(-14, -14.3, 14, -11.8, '#2c4a7c', 0.9);
+    // 延伸台 + 主舞台
+    g += rect(THRUST.tipX, -1.6, STAGE.frontX, 1.6, '#ffb340', 0.9);
+    g += rect(STAGE.frontX, -STAGE.halfW, STAGE.backX, STAGE.halfW, '#ffb340', 1);
+    // 当前所选区高亮（未选座位时不画高亮、视线锥和座位点）
+    if (!hasSeat()) {
+      g += '<text x="' + px(32) + '" y="' + (py(0) - 4) + '" fill="#1a1206" font-size="8.5" font-weight="700" text-anchor="middle">舞台</text>';
+      g += '<text x="' + px(-38) + '" y="' + py(0) + '" fill="#5f6f8c" font-size="8" text-anchor="middle">对面看台</text>';
+      g += '<text x="' + px(11) + '" y="' + py(8.6) + '" fill="#5f6f8c" font-size="7.5" text-anchor="middle">内场</text>';
+      document.getElementById('locator').innerHTML = g;
+      return;
+    }
+    var sec = SECTIONS[state.sec];
+    var depth = (sec.rowMax - sec.rowMin + 1) * TREAD; // 实际排数对应的进深
+    var frontOff = (sec.rowMin - 1) * TREAD;           // 首排非第1排的区，前沿要再向外移 frontOff
+    if (sec.rect) { // 内场块与包厢：按块面直接画高亮
+      g += rect(sec.rect[0], sec.rect[1], sec.rect[2], sec.rect[3], '#ff4d7e', 0.85);
+    } else if (Math.abs(sec.oz) > 0.9) { // 南/北长边
+      var zA = sec.oz > 0 ? FRONT_Z + frontOff : -(FRONT_Z + frontOff + depth);
+      var zB = sec.oz > 0 ? FRONT_Z + frontOff + depth : -(FRONT_Z + frontOff);
+      g += rect(sec.cx - sec.width / 2, zA, sec.cx + sec.width / 2, zB, '#ff4d7e', 0.85);
+    } else if (Math.abs(sec.oz) < 0.1) { // 西端
+      g += rect(-(FRONT_X + frontOff + depth), sec.cz - sec.width / 2, -(FRONT_X + frontOff), sec.cz + sec.width / 2, '#ff4d7e', 0.85);
+    } else { // 西南/西北角区（近似框）
+      var ccx = sec.cx + sec.ox * (frontOff + depth / 2), ccz = sec.cz + sec.oz * (frontOff + depth / 2);
+      g += rect(ccx - depth / 2, ccz - sec.width / 2, ccx + depth / 2, ccz + sec.width / 2, '#ff4d7e', 0.85);
+    }
+    // 视线锥（舞台两角）
+    var sx = px(SEAT.x), sy = py(SEAT.z);
+    g += '<polygon points="' + sx + ',' + sy + ' ' + px(STAGE.frontX) + ',' + py(STAGE.halfW) + ' ' +
+         px(STAGE.frontX) + ',' + py(-STAGE.halfW) + '" fill="#ffb340" opacity="0.20"/>';
+    // 座位点
+    g += '<circle cx="' + sx + '" cy="' + sy + '" r="3.4" fill="#fff" stroke="#ff4d7e" stroke-width="2"/>';
+    // 标注
+    g += '<text x="' + px(32) + '" y="' + (py(0) - 4) + '" fill="#1a1206" font-size="8.5" font-weight="700" text-anchor="middle">舞台</text>';
+    g += '<text x="' + sx + '" y="' + (sy - 8) + '" fill="#ffd9e4" font-size="8.5" font-weight="700" text-anchor="middle">' + secName() + '·你的座位</text>';
+    g += '<text x="' + px(-38) + '" y="' + py(0) + '" fill="#5f6f8c" font-size="8" text-anchor="middle">对面看台</text>';
+    g += '<text x="' + px(11) + '" y="' + py(8.6) + '" fill="#5f6f8c" font-size="7.5" text-anchor="middle">内场</text>';
+    document.getElementById('locator').innerHTML = g;
+  }
+  drawLocator();
+
+  /* ================================================================
+     3D 场景
+     ================================================================ */
+  var container = document.getElementById('scene');
+  var renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  } catch (e) {
+    document.getElementById('nogl').style.display = 'grid';
+    document.getElementById('controls').style.display = 'none';
+    var wEl0 = document.getElementById('welcome');
+    if (wEl0) wEl0.style.display = 'none';
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  container.appendChild(renderer.domElement);
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x04060b);
+  scene.fog = new THREE.Fog(0x04060b, 36, 115); // 雾放远：远处看台只是轻微柔化，不再把人群压成阴森的暗影；舞台屏幕材质单独关雾保持最清晰（见舞台部分 fog:false）
+
+  var camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 400);
+  var camPos = new THREE.Vector3(SEAT.x, EYE.sit, SEAT.z);
+  camera.position.copy(camPos);
+
+  scene.add(new THREE.HemisphereLight(0x6b5844, 0x1c130c, 0.75)); // 场馆环境光改暖提亮：观众席不再是冷蓝灰的阴影
+  scene.add(new THREE.AmbientLight(0x33241a, 0.8));
+  var stageKey = new THREE.SpotLight(0xffe9c4, 1.6, 0, 0.5, 0.5, 0);
+  stageKey.position.set(20, 20, 0);
+  stageKey.target.position.set(PERFORMER.x, 2, PERFORMER.z);
+  scene.add(stageKey, stageKey.target);
+  var washMagenta = new THREE.PointLight(0xff2e3e, 1.15, 0, 0); washMagenta.position.set(33, 7, -7); scene.add(washMagenta); // 「最好的地方 II」主视觉的红
+  var washCyan = new THREE.PointLight(0xffb340, 1.1, 0, 0); washCyan.position.set(33, 7, 7); scene.add(washCyan); // 与红色相衬的暖金
+  var houseGlow = new THREE.PointLight(0xffd9a6, 0.7, 0, 0); houseGlow.position.set(-10, 22, 10); scene.add(houseGlow); // 暖色场灯，给看台人群一层暖光
+
+  /* ---------- 材质工具 ---------- */
+  function mat(color, rough, metal, extra) {
+    var m = new THREE.MeshStandardMaterial({ color: color, roughness: rough == null ? 0.9 : rough, metalness: metal || 0 });
+    if (extra) for (var k in extra) m[k] = extra[k];
+    return m;
+  }
+  function box(w, h, d, material, x, y, z, ry) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    m.position.set(x, y, z); if (ry) m.rotation.y = ry;
+    scene.add(m); return m;
+  }
+
+  /* ---------- 地面：冰面盖板 + 外围地面 ---------- */
+  (function floor() {
+    var shape = new THREE.Shape();
+    var hx = RINK.hx, hz = RINK.hz, r = 8.5;
+    shape.moveTo(-hx + r, -hz);
+    shape.lineTo(hx - r, -hz); shape.absarc(hx - r, -hz + r, r, -Math.PI / 2, 0, false);
+    shape.lineTo(hx, hz - r); shape.absarc(hx - r, hz - r, r, 0, Math.PI / 2, false);
+    shape.lineTo(-hx + r, hz); shape.absarc(-hx + r, hz - r, r, Math.PI / 2, Math.PI, false);
+    shape.lineTo(-hx, -hz + r); shape.absarc(-hx + r, -hz + r, r, Math.PI, Math.PI * 1.5, false);
+    var g = new THREE.ShapeGeometry(shape, 24);
+    g.rotateX(-Math.PI / 2);
+    var m = new THREE.Mesh(g, mat(0x141926, 0.55, 0.05));
+    m.position.y = 0.02; scene.add(m);
+    var apron = new THREE.Mesh(new THREE.PlaneGeometry(150, 110), mat(0x0a0e16, 0.95));
+    apron.rotation.x = -Math.PI / 2; apron.position.y = -0.02; scene.add(apron);
+  })();
+
+  /* ---------- 看台台阶（挤出成型） ---------- */
+  function stepsGeometry(startRow, count, width) {
+    var s = new THREE.Shape();
+    var d0 = (startRow - 1) * TREAD, h0 = rowH(startRow);
+    s.moveTo(0, -1.2); s.lineTo(0, h0);
+    for (var i = 0; i < count; i++) {
+      var r = startRow + i, dNext = (r) * TREAD, hNext = rowH(r + 1);
+      s.lineTo(dNext - d0, rowH(r));
+      s.lineTo(dNext - d0, hNext);
+    }
+    var dBack = (startRow + count - 1) * TREAD - d0;
+    s.lineTo(dBack, -1.2); s.closePath();
+    var g = new THREE.ExtrudeGeometry(s, { depth: width, bevelEnabled: false });
+    g.translate(0, 0, -width / 2);
+    return g;
+  }
+  var bowlMat = mat(0x322c34, 0.95);
+  var bowlMat2 = mat(0x292430, 0.95);
+  function bowlSection(cx, cz, ox, oz, startRow, count, width, material) {
+    var len = Math.sqrt(ox * ox + oz * oz); ox /= len; oz /= len;
+    var mesh = new THREE.Mesh(stepsGeometry(startRow, count, width), material || bowlMat);
+    var d0 = (startRow - 1) * TREAD; // stepsGeometry 以本区首排为原点，网格需沿朝外方向补回该偏移，否则首排非第1排的看台会整体压向场内
+    mesh.position.set(cx + ox * d0, 0, cz + oz * d0);
+    mesh.rotation.y = Math.atan2(-oz, ox);
+    scene.add(mesh); return mesh;
+  }
+  // 南侧（z+）：109…104 自西向东
+  bowlSection(-21, FRONT_Z, 0, 1, 1, 25, 8.6);
+  bowlSection(-12.7, FRONT_Z, 0, 1, 1, 21, 8.6, bowlMat2);
+  bowlSection(-4.4, FRONT_Z, 0, 1, 1, 21, 8.6);
+  bowlSection(3.9, FRONT_Z, 0, 1, 3, 19, 8.6, bowlMat2);       // 106 自第3排
+  bowlSection(SEC105.cx, FRONT_Z, 0, 1, 1, SEC105.rowMax, 9.2);  // 105 本区
+  bowlSection(20.5, FRONT_Z, 0.06, 1, 1, 27, 8.2, bowlMat2);    // 104
+  // 北侧（z-）：114…118 自西向东
+  bowlSection(-19, -FRONT_Z, 0, -1, 1, 25, 9.4, bowlMat2);
+  bowlSection(-9.5, -FRONT_Z, 0, -1, 10, 12, 9.4);
+  bowlSection(0, -FRONT_Z, 0, -1, 10, 12, 9.4, bowlMat2);
+  bowlSection(9.5, -FRONT_Z, 0, -1, 10, 12, 9.4);
+  bowlSection(19, -FRONT_Z, 0, -1, 10, 18, 9.4, bowlMat2);
+  // 西端：110…113
+  bowlSection(-30.6, 8.6, -0.92, 0.39, 1, 25, 8.4);
+  bowlSection(-FRONT_X, 3.0, -1, 0, 1, 21, 7.6, bowlMat2);
+  bowlSection(-FRONT_X, -3.0, -1, 0, 1, 25, 7.6);
+  bowlSection(-30.6, -8.6, -0.92, -0.39, 1, 25, 8.4, bowlMat2);
+  // 上层看台（简化环带：南/北/西三块高台阶）
+  function upperBand(cx, cz, ox, oz, width) {
+    var s = new THREE.Shape();
+    s.moveTo(0, -1); s.lineTo(0, 16.4);
+    for (var i = 0; i < 12; i++) { s.lineTo((i + 1) * 0.95, 16.4 + i * 0.62); s.lineTo((i + 1) * 0.95, 16.4 + (i + 1) * 0.62); }
+    s.lineTo(11.4, -1); s.closePath();
+    var g = new THREE.ExtrudeGeometry(s, { depth: width, bevelEnabled: false });
+    g.translate(0, 0, -width / 2);
+    var len = Math.sqrt(ox * ox + oz * oz);
+    var mesh = new THREE.Mesh(g, mat(0x211c26, 0.95));
+    mesh.position.set(cx, 0, cz); mesh.rotation.y = Math.atan2(-oz / len, ox / len);
+    scene.add(mesh);
+  }
+  upperBand(0, 33.5, 0, 1, 62);
+  upperBand(0, -33.5, 0, -1, 62);
+  upperBand(-43, 0, -1, 0, 30);
+  // 东端舞台后：黑色幕墙（末端舞台配置，后方座位关闭）
+  box(3, 26, 34, mat(0x05060a, 1), 41.5, 12, 0);
+  // 屋顶与外墙兜底
+  var ceil = new THREE.Mesh(new THREE.PlaneGeometry(170, 120), mat(0x05070d, 1));
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = 27; scene.add(ceil);
+  var shell = new THREE.Mesh(new THREE.CylinderGeometry(78, 78, 40, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0x03050a, side: THREE.BackSide }));
+  shell.position.y = 12; scene.add(shell);
+
+  /* ---------- 座椅 + 观众（InstancedMesh） ---------- */
+  var dummy = new THREE.Object3D();
+  var seatGeo = new THREE.BoxGeometry(0.46, 0.52, 0.1);
+  var headGeo = new THREE.SphereGeometry(0.104, 18, 13); // 头再小一号（直径 0.24→0.21），分段仍够细，轮廓圆滑
+  /* 细 3D 观众（撤掉剪影版）：头是暖肤色、身体是各人不同的暖色衣服，头/身/手臂颜色彼此分得开，
+     是看得清细节的真人感；整体亮度和暖度提上来，不再是阴森的深灰蓝暗影，
+     但饱和度压住、亮度只到中档，舞台的屏幕和灯光仍是全场最亮的焦点 */
+  var crowdPalette = [0x8a5643, 0x6d7a58, 0x7d6547, 0x96644a, 0x606a86, 0x87505a, 0x5d7268, 0xa3805c, 0x6e5844, 0x8d7183, 0x5c6d7c, 0x93744f].map(function (c) { return new THREE.Color(c); }); // 衣服：陶土、橄榄、卡其、酒红、驼色等暖色为主，混少量低饱和蓝灰
+  var hairPalette = [0xd9b08c, 0xc89878, 0xb0805c, 0xe2c09c, 0xa87652, 0xcaa27e].map(function (c) { return new THREE.Color(c); }); // 头：深浅不同的暖肤色（变量名沿用旧代码，实际存的是肤色）
+  function fillCrowd(list, seats, heads, headProb) {
+    list.forEach(function (p) {
+      seats.push(p);
+      if (Math.random() < headProb) heads.push({ x: p.x, y: p.y + 0.62, z: p.z });
+    });
+  }
+  var seatPts = [], headPts = [];
+  // 本区及邻区：逐排逐座（近处要看得清）
+  function detailedSection(cx, cz, ox, oz, rowsArr, seatSkip, width) {
+    var len = Math.sqrt(ox * ox + oz * oz); ox /= len; oz /= len;
+    var tx = -oz, tz = ox;
+    var maxN = Math.max(8, Math.floor((width - 0.66) / PITCH) + 1); // 一排座位总宽不得超过看台宽度
+    rowsArr.forEach(function (r) {
+      var n = Math.min(17 + Math.round(r * 0.28), maxN);
+      var d = (r - 1) * TREAD + 0.42, y = rowH(r);
+      for (var i = 0; i < n; i++) {
+        if (seatSkip && seatSkip(r, i + 1)) continue;
+        var off = ((n - 1) / 2 - i) * PITCH;
+        seatPts.push({ x: cx + ox * d + tx * off, y: y + 0.28, z: cz + oz * d + tz * off, ry: Math.atan2(-oz, ox) });
+        if (Math.random() < 0.72) headPts.push({ x: cx + ox * d + tx * off, y: y + 0.92, z: cz + oz * d + tz * off });
+      }
+    });
+  }
+  var rows105 = []; for (var rr = 1; rr <= 21; rr++) rows105.push(rr);
+  detailedSection(SEC105.cx, FRONT_Z, 0, 1, rows105, null, SEC105.width); // 不预设座位：相机位置上的座椅由 refreshCrowd 在选座后动态隐藏
+  var rowsNear = []; for (var rn = 1; rn <= 19; rn++) rowsNear.push(rn);
+  var rows106 = []; for (var r6 = 3; r6 <= 21; r6++) rows106.push(r6);
+  detailedSection(3.9, FRONT_Z, 0, 1, rows106, null, SECTIONS['106'].width);   // 106 自第3排起，前两排不存在，不能生成悬空座椅
+  detailedSection(20.5, FRONT_Z, 0.06, 1, rowsNear, null, SECTIONS['104'].width); // 104
+  // 其余下层看台：抽样观众点（远处氛围）
+  function sparseCrowd(cx, cz, ox, oz, startRow, count, width, total) {
+    var len = Math.sqrt(ox * ox + oz * oz); ox /= len; oz /= len;
+    var tx = -oz, tz = ox;
+    for (var i = 0; i < total; i++) {
+      var r = startRow + Math.floor(Math.random() * count);
+      var d = (r - 1) * TREAD + 0.42, off = (Math.random() - 0.5) * (width - 0.6);
+      headPts.push({ x: cx + ox * d + tx * off, y: rowH(r) + 0.92, z: cz + oz * d + tz * off });
+    }
+  }
+  sparseCrowd(-21, FRONT_Z, 0, 1, 1, 25, 8.6, 210);
+  sparseCrowd(-12.7, FRONT_Z, 0, 1, 1, 21, 8.6, 190);
+  sparseCrowd(-4.4, FRONT_Z, 0, 1, 1, 21, 8.6, 190);
+  sparseCrowd(-19, -FRONT_Z, 0, -1, 1, 25, 9.4, 200);
+  sparseCrowd(-9.5, -FRONT_Z, 0, -1, 10, 12, 9.4, 130);
+  sparseCrowd(0, -FRONT_Z, 0, -1, 10, 12, 9.4, 130);
+  sparseCrowd(9.5, -FRONT_Z, 0, -1, 10, 12, 9.4, 130);
+  sparseCrowd(19, -FRONT_Z, 0, -1, 10, 18, 9.4, 160);
+  sparseCrowd(-FRONT_X, 3, -1, 0, 1, 21, 7.6, 150);
+  sparseCrowd(-FRONT_X, -3, -1, 0, 1, 25, 7.6, 170);
+  sparseCrowd(-30.6, 8.6, -0.92, 0.39, 1, 25, 8.4, 150);
+  sparseCrowd(-30.6, -8.6, -0.92, -0.39, 1, 25, 8.4, 150);
+  // 上层抽样
+  for (var ui = 0; ui < 700; ui++) {
+    var side = Math.random();
+    var ux, uz, uy;
+    var rowU = Math.floor(Math.random() * 12), du = rowU * 0.95 + 0.5;
+    uy = 16.4 + rowU * 0.62 + 0.9;
+    if (side < 0.4) { ux = (Math.random() - 0.5) * 60; uz = 33.5 + du; }
+    else if (side < 0.8) { ux = (Math.random() - 0.5) * 60; uz = -33.5 - du; }
+    else { ux = -43 - du; uz = (Math.random() - 0.5) * 28; }
+    headPts.push({ x: ux, y: uy, z: uz });
+  }
+  // 内场座椅 + 观众
+  var chairGeo = new THREE.BoxGeometry(0.44, 0.5, 0.09);
+  var chairPts = [];
+  function floorBlock(x0, x1, z0, z1) {
+    for (var x = x0; x <= x1; x += 1.05) for (var z = z0; z <= z1; z += 0.62) {
+      chairPts.push({ x: x + (Math.random() - 0.5) * 0.05, y: 0.42, z: z });
+      if (Math.random() < 0.8) headPts.push({ x: x, y: 1.06, z: z + 0.04 });
+    }
+  }
+  // 内场座位按官方座位图分块：东 A/B/C、中 D/E/F、西 G/J（西中为 MIX 调音区，不设座）
+  floorBlock(10, 23.5, 5.2, 11.2);    // Floor A（东南，近舞台）
+  floorBlock(-1, 8.5, 5.2, 11.2);     // Floor D（南中）
+  floorBlock(-13, -2.5, 5.2, 11.2);   // Floor G（西南）
+  floorBlock(2.5, 6.5, -2.4, 2.4);    // Floor B（中东，延伸台尽头以西）
+  floorBlock(-8, 1, -2.6, 2.6);       // Floor E（正中）
+  floorBlock(10, 23.5, -11.2, -5.2);  // Floor C（东北，近舞台）
+  floorBlock(-1, 8.5, -11.2, -5.2);   // Floor F（北中）
+  floorBlock(-13, -2.5, -11.2, -5.2); // Floor J（西北）
+  // 延伸台两侧站立围观（Pit）
+  for (var pi = 0; pi < 170; pi++) {
+    var ang = Math.random() * Math.PI * 2, rad = 1.8 + Math.random() * 2.6;
+    var px2 = THRUST.tipX - 1 + Math.cos(ang) * rad * 0.8, pz2 = Math.sin(ang) * rad;
+    if (px2 > 8.6 && Math.abs(pz2) < 1.7) continue;
+    headPts.push({ x: px2, y: 1.62 + Math.random() * 0.08, z: pz2, st: 1 });
+  }
+  var seatMesh = new THREE.InstancedMesh(seatGeo, mat(0x3b3442, 0.95), seatPts.length);
+  seatPts.forEach(function (p, i) {
+    dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, p.ry || 0, 0); dummy.updateMatrix();
+    seatMesh.setMatrixAt(i, dummy.matrix);
+  });
+  scene.add(seatMesh);
+  var chairMesh = new THREE.InstancedMesh(chairGeo, mat(0x332e3a, 0.95), chairPts.length);
+  chairPts.forEach(function (p, i) {
+    dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, Math.PI / 2, 0); dummy.updateMatrix();
+    chairMesh.setMatrixAt(i, dummy.matrix);
+  });
+  scene.add(chairMesh);
+  var headMesh = new THREE.InstancedMesh(headGeo, new THREE.MeshStandardMaterial({ roughness: 1 }), headPts.length);
+  var headScales = [];
+  headPts.forEach(function (p, i) {
+    var s = 0.88 + Math.random() * 0.16;
+    headScales.push(s);
+    dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(s, s * 1.12, s); dummy.updateMatrix();
+    headMesh.setMatrixAt(i, dummy.matrix);
+    headMesh.setColorAt(i, hairPalette[i % hairPalette.length]);
+  });
+  dummy.scale.set(1, 1, 1);
+  scene.add(headMesh);
+
+  /* ---------- 观众细节：身体（衣服颜色）+ 举起的手臂 + 手机灯，与 headPts 一一对应 ---------- */
+  var bodyGeo = new THREE.CapsuleGeometry(0.128, 0.22, 6, 16); // 身体跟着头一起再小一号（总高约 0.48，比上一版再收约 16%）：圆头胶囊没有硬边，衣服颜色与肤色头分得开，是细 3D 人形不是剪影
+  var bodyMesh = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ roughness: 1 }), headPts.length);
+  var bodyInfo = [];
+  headPts.forEach(function (p, i) {
+    var stand = !!p.st;
+    var cy = stand ? p.y - 0.68 : p.y - 0.36;   // 偏移随缩小后的身高同步收，身体上沿贴住头下沿不脱节
+    var sy = stand ? 2.4 : 1;
+    bodyInfo.push({ x: p.x, y: cy, z: p.z, sy: sy });
+    dummy.position.set(p.x, cy, p.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, sy, 1); dummy.updateMatrix();
+    bodyMesh.setMatrixAt(i, dummy.matrix);
+    bodyMesh.setColorAt(i, crowdPalette[(i * 7 + 3) % crowdPalette.length]);
+  });
+  dummy.scale.set(1, 1, 1);
+  scene.add(bodyMesh);
+
+  var armGeo = new THREE.CylinderGeometry(0.015, 0.018, 0.30, 10); // 举起的手臂改小很多：半径约减半、长度 0.56→0.30，不再粗大出戏；分段加密，轮廓更顺
+  armGeo.translate(0, 0.15, 0); armGeo.rotateX(Math.PI / 2); // 臂沿 +Z 伸出，lookAt 指向举手方向
+  var armData = [];
+  headPts.forEach(function (p, i) {
+    var r = Math.random();
+    if (r >= 0.08) return; // 举手约 8%：恢复正常演唱会人群的动作量，有生气但不闹
+    var fx = PERFORMER.x - p.x, fz = PERFORMER.z - p.z;
+    var fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+    var qx = -fz, qz = fx; // 垂直于朝向舞台方向的肩宽方向
+    var shy = p.y - (p.st ? 0.24 : 0.18);
+    function pushArm(side) {
+      armData.push({ head: i,
+        x: p.x + qx * 0.14 * side, y: shy, z: p.z + qz * 0.14 * side,
+        tx: p.x + qx * 0.14 * side + fx * 0.20, ty: shy + 0.55, tz: p.z + qz * 0.14 * side + fz * 0.20 });
+    }
+    if (r < 0.012) { pushArm(1); pushArm(-1); }
+    else pushArm(Math.random() < 0.5 ? 1 : -1);
+  });
+  var armMesh = new THREE.InstancedMesh(armGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), Math.max(armData.length, 1)); // 基色白色：手臂直接呈现各自的衣服颜色（袖子），不再被灰色材质压暗
+  function setArmInstance(j, hide) {
+    var a = armData[j]; if (!a) return;
+    dummy.position.set(a.x, a.y, a.z);
+    dummy.lookAt(a.tx, a.ty, a.tz);
+    var s = hide ? 0 : 1; dummy.scale.set(s, s, s); dummy.updateMatrix();
+    armMesh.setMatrixAt(j, dummy.matrix);
+  }
+  armData.forEach(function (a, j) { setArmInstance(j, false); armMesh.setColorAt(j, crowdPalette[(a.head * 7 + 3) % crowdPalette.length]); });
+  dummy.scale.set(1, 1, 1);
+  scene.add(armMesh);
+
+  var phoneGeo = new THREE.PlaneGeometry(0.06, 0.038); // 发光小屏改小很多（原 0.115×0.07），不再像大号应援棒
+  var phoneData = [];
+  headPts.forEach(function (p, i) {
+    if (Math.random() >= 0.015) return; // 举手机约 1.5%：正常演唱会的零星亮屏
+    var fx = PERFORMER.x - p.x, fz = PERFORMER.z - p.z;
+    var fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+    phoneData.push({ head: i, x: p.x + fx * 0.26, y: p.y + 0.22, z: p.z + fz * 0.26, hx: p.x, hy: p.y + 0.08, hz: p.z });
+  });
+  var phoneMesh = new THREE.InstancedMesh(phoneGeo,
+    new THREE.MeshBasicMaterial({ color: 0xffe2b0, side: THREE.DoubleSide, transparent: true, opacity: 0.5 }), // 暖白色屏幕光，尺寸仍小，不抢眼
+    Math.max(phoneData.length, 1));
+  function setPhoneInstance(j, hide) {
+    var a = phoneData[j]; if (!a) return;
+    dummy.position.set(a.x, a.y, a.z);
+    dummy.lookAt(a.hx, a.hy, a.hz);
+    var s = hide ? 0 : 1; dummy.scale.set(s, s, s); dummy.updateMatrix();
+    phoneMesh.setMatrixAt(j, dummy.matrix);
+  }
+  phoneData.forEach(function (a, j) { setPhoneInstance(j, false); });
+  dummy.scale.set(1, 1, 1);
+  scene.add(phoneMesh);
+
+  /* 换座位时，把相机位置上的座椅/人头隐藏，避免相机钻进座椅或观众头里 */
+  function refreshCrowd() {
+    seatPts.forEach(function (p, i) {
+      var hide = Math.hypot(p.x - SEAT.x, p.z - SEAT.z) < 0.4 && p.y < SEAT.platformY + 1.1;
+      dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, p.ry || 0, 0);
+      dummy.scale.set(hide ? 0 : 1, hide ? 0 : 1, hide ? 0 : 1); dummy.updateMatrix();
+      seatMesh.setMatrixAt(i, dummy.matrix);
+    });
+    seatMesh.instanceMatrix.needsUpdate = true;
+    var flatSeat = hasSeat() && !!SECTIONS[state.sec].flat;
+    chairPts.forEach(function (p, i) { // 内场：把相机位置上的椅子收起来
+      var hide = flatSeat && Math.hypot(p.x - SEAT.x, p.z - SEAT.z) < 0.5;
+      dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, Math.PI / 2, 0);
+      dummy.scale.set(hide ? 0 : 1, hide ? 0 : 1, hide ? 0 : 1); dummy.updateMatrix();
+      chairMesh.setMatrixAt(i, dummy.matrix);
+    });
+    chairMesh.instanceMatrix.needsUpdate = true;
+    var headRad = flatSeat ? 0.55 : 0.34;
+    var headHidden = [];
+    headPts.forEach(function (p, i) {
+      var hide = Math.hypot(p.x - SEAT.x, p.z - SEAT.z) < headRad && Math.abs(p.y - (SEAT.platformY + 0.92)) < 1.3;
+      headHidden.push(hide);
+      var s = hide ? 0 : headScales[i];
+      dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(s, s * 1.12, s); dummy.updateMatrix();
+      headMesh.setMatrixAt(i, dummy.matrix);
+    });
+    headMesh.instanceMatrix.needsUpdate = true;
+    bodyInfo.forEach(function (b, i) {
+      var s = headHidden[i] ? 0 : 1;
+      dummy.position.set(b.x, b.y, b.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(s, s * b.sy, s); dummy.updateMatrix();
+      bodyMesh.setMatrixAt(i, dummy.matrix);
+    });
+    bodyMesh.instanceMatrix.needsUpdate = true;
+    armData.forEach(function (a, j) { setArmInstance(j, !!headHidden[a.head]); });
+    armMesh.instanceMatrix.needsUpdate = true;
+    phoneData.forEach(function (a, j) { setPhoneInstance(j, !!headHidden[a.head]); });
+    phoneMesh.instanceMatrix.needsUpdate = true;
+    dummy.scale.set(1, 1, 1);
+  }
+
+  /* ---------- 相机旁：你这一排的座椅 + 过道栏杆（随座位重建） ---------- */
+  var ownRowGroup = new THREE.Group(); scene.add(ownRowGroup);
+  var ownBackGeo = new THREE.BoxGeometry(0.46, 0.55, 0.09);
+  var ownBaseGeo = new THREE.BoxGeometry(0.46, 0.09, 0.42);
+  var ownSeatMat = mat(0x46536e, 0.8);
+  var railMatG = mat(0x9aa4b5, 0.35, 0.85);
+  function barBetween(a, b, r) {
+    var dir = new THREE.Vector3().subVectors(b, a);
+    var len = dir.length();
+    var mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 6), railMatG);
+    mesh.position.copy(a).addScaledVector(dir, 0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    return mesh;
+  }
+  function buildOwnRow() {
+    while (ownRowGroup.children.length) ownRowGroup.remove(ownRowGroup.children[0]);
+    if (!hasSeat()) return; // 未选座位时不生成「自己这一排」的座椅与栏杆
+    var sec = SECTIONS[state.sec];
+    var ry = Math.atan2(sec.ox, sec.oz);
+    for (var n = 1; n <= sec.seats; n++) {
+      if (n === state.seat || n === state.seat + 1) continue; // 你自己的连座空出来给相机
+      var off = ((sec.seats - 1) / 2 - (n - 0.5)) * PITCH;
+      if (Math.abs(off) > sec.width / 2 - 0.24) continue; // 排宽不得超出看台宽度：落在台阶外的两端座位不画
+      var p = seatPosFor(sec, state.row, n);
+      var b = new THREE.Mesh(ownBackGeo, ownSeatMat);
+      b.position.set(p.x + sec.ox * 0.2, p.platformY + 0.62, p.z + sec.oz * 0.2); b.rotation.y = ry; ownRowGroup.add(b);
+      var s2 = new THREE.Mesh(ownBaseGeo, ownSeatMat);
+      s2.position.set(p.x, p.platformY + 0.34, p.z); s2.rotation.y = ry; ownRowGroup.add(s2);
+    }
+    if (!sec.flat) { // 1 号座一侧的过道栏杆（沿台阶向下；内场平面区没有台阶栏杆）
+    var tops = [];
+    for (var k = 0; k < 4; k++) {
+      var r = state.row - 3 + k;
+      if (r < sec.rowMin) continue;
+      var pp = seatPosFor(sec, r, 1);
+      var gx = pp.x + sec.tx * 0.62, gz = pp.z + sec.tz * 0.62;
+      var post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.95, 6), railMatG);
+      post.position.set(gx, rowH(r) + 0.45, gz); ownRowGroup.add(post);
+      tops.push(new THREE.Vector3(gx, rowH(r) + 0.92, gz));
+    }
+    if (tops.length > 1) ownRowGroup.add(barBetween(tops[0], tops[tops.length - 1], 0.028));
+    }
+  }
+  buildOwnRow();
+
+  /* ---------- 本场主题：王力宏「最好的地方 II」世界巡回（黑底星空 + 发光红色 II + 红色城市天际线） ---------- */
+  var ARTIST = { name: '王力宏', en: 'LEEHOM WANG', date: '2026年12月9日', tour: '最好的地方', tourEn: 'THE BEST PLACE II', slogan: '无论身在何方，我们在哪，就是最好的地方', accent: '#ff4a33', washA: 0xff2e3e, washB: 0xffb340, jumbo2: '最好的地方 II' };
+  function curArtist() { return ARTIST; }
+
+  /* ---------- LED 画布纹理（主屏/侧屏/吊屏/环屏共用绘制） ---------- */
+  function makeCanvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  var ledCanvas = makeCanvas(1024, 512), ledCtx = ledCanvas.getContext('2d');
+  var ledTex = new THREE.CanvasTexture(ledCanvas); if ('colorSpace' in ledTex && THREE.SRGBColorSpace) ledTex.colorSpace = THREE.SRGBColorSpace;
+  /* 「最好的地方 II」主视觉：黑底星空、两根发光红色 II 柱分立歌手两侧、
+     底部红色城市天际线；标题压在上半屏，歌手站在画面中央也不挡字 */
+  var ledStars = [], ledBuildings = [];
+  (function seedLED() {
+    var s = 987654321;
+    function rnd() { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }
+    for (var i = 0; i < 210; i++) ledStars.push({ x: rnd() * 1024, y: rnd() * 400, r: 0.7 + rnd() * 1.9, p: rnd() * 6.28, warm: rnd() < 0.3 });
+    var bx = -10;
+    while (bx < 1034) {
+      var bw = 34 + rnd() * 58, bh = 34 + rnd() * 82;
+      var wins = [];
+      for (var k = 0; k < 14; k++) wins.push({ x: 5 + rnd() * (bw - 10), y: 8 + rnd() * (bh - 16), p: rnd() * 6.28 });
+      ledBuildings.push({ x: bx, w: bw, h: bh, wins: wins });
+      bx += bw + 3 + rnd() * 10;
+    }
+  })();
+  var ledBase = makeCanvas(1024, 512), ledBaseReady = false; // 静态底图只画一次，动画只叠闪烁，省主线程
+  function paintLED(ctx, t) {
+    var w = 1024, h = 512, A = curArtist();
+    var bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#04050c'); bg.addColorStop(0.55, '#0a0612'); bg.addColorStop(1, '#1c0409');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+    // 地平线红晕（呼吸式微光）
+    var pulse = 0.82 + Math.sin(t * 0.9) * 0.18;
+    var glow = ctx.createRadialGradient(w / 2, h + 40, 60, w / 2, h + 40, 640);
+    glow.addColorStop(0, 'rgba(255,46,62,' + (0.42 * pulse) + ')');
+    glow.addColorStop(0.55, 'rgba(190,20,40,' + (0.16 * pulse) + ')');
+    glow.addColorStop(1, 'rgba(120,10,30,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+    // 星空
+    ledStars.forEach(function (st) {
+      var a = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.3 + st.p));
+      ctx.fillStyle = st.warm ? 'rgba(255,214,170,' + a + ')' : 'rgba(235,240,255,' + a + ')';
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 6.29); ctx.fill();
+    });
+    // 巨大的发光红色 II：两根柱分立中央歌手两侧
+    ctx.textAlign = 'center';
+    var iiGrad = ctx.createLinearGradient(0, 60, 0, 480);
+    iiGrad.addColorStop(0, 'rgba(255,96,64,0.95)');
+    iiGrad.addColorStop(0.55, 'rgba(238,32,48,0.92)');
+    iiGrad.addColorStop(1, 'rgba(140,10,28,0.95)');
+    ctx.font = '700 560px Georgia,"Times New Roman",serif';
+    ctx.shadowColor = 'rgba(255,40,55,' + (0.85 * pulse) + ')'; ctx.shadowBlur = 58;
+    ctx.fillStyle = iiGrad;
+    ctx.fillText('I', 252, 478);
+    ctx.fillText('I', 772, 478);
+    ctx.shadowBlur = 0;
+    // II 柱内的碎光点
+    for (var j = 0; j < 90; j++) {
+      var colX = (j % 2 === 0 ? 252 : 772) + Math.sin(j * 37.7) * 44;
+      var colY = 96 + ((j * 53.3 + t * 14) % 368);
+      var tw = 0.25 + 0.75 * Math.abs(Math.sin(t * 2.1 + j * 1.7));
+      ctx.fillStyle = 'rgba(255,196,170,' + tw + ')';
+      ctx.fillRect(colX, colY, 2.6, 2.6);
+    }
+    // 顶部小字
+    ctx.fillStyle = 'rgba(255,222,200,0.92)';
+    ctx.font = '700 27px "Noto Sans SC","PingFang SC",sans-serif';
+    ctx.fillText('王 力 宏 · LEEHOM WANG · 世 界 巡 回 演 唱 会', w / 2, 58);
+    // 主标题：最好的地方 + 红色 II
+    ctx.font = '900 132px "Noto Serif SC","Songti SC","STSong",serif';
+    var titleW = ctx.measureText(A.tour).width;
+    var titleX = (w - titleW - 118) / 2;
+    var titleGrad = ctx.createLinearGradient(0, 92, 0, 212);
+    titleGrad.addColorStop(0, '#ffffff'); titleGrad.addColorStop(1, '#ffd9bd');
+    ctx.textAlign = 'left';
+    ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
+    ctx.fillStyle = titleGrad;
+    ctx.fillText(A.tour, titleX, 206);
+    ctx.font = '700 112px Georgia,"Times New Roman",serif';
+    ctx.shadowColor = 'rgba(255,40,55,0.9)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 0;
+    ctx.fillStyle = '#ff4038';
+    ctx.fillText('II', titleX + titleW + 20, 206);
+    ctx.shadowBlur = 0;
+    // 英文名 + 分隔线
+    ctx.textAlign = 'center';
+    ctx.font = '700 35px "Noto Sans SC",sans-serif';
+    ctx.fillStyle = '#ffb59d';
+    ctx.fillText('T H E   B E S T   P L A C E   I I', w / 2, 262);
+    ctx.strokeStyle = 'rgba(255,120,90,0.65)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(w / 2 - 210, 284); ctx.lineTo(w / 2 - 22, 284);
+    ctx.moveTo(w / 2 + 22, 284); ctx.lineTo(w / 2 + 210, 284); ctx.stroke();
+    ctx.save(); ctx.translate(w / 2, 284); ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = '#ff5040'; ctx.fillRect(-6, -6, 12, 12); ctx.restore();
+    // 主题句
+    ctx.font = '500 31px "Noto Sans SC","PingFang SC",sans-serif';
+    ctx.fillStyle = 'rgba(255,240,228,0.95)';
+    ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 10;
+    ctx.fillText(A.slogan, w / 2, 332);
+    ctx.shadowBlur = 0;
+    // 红色城市天际线
+    ledBuildings.forEach(function (b) {
+      ctx.fillStyle = 'rgba(16,3,10,0.96)';
+      ctx.fillRect(b.x, h - b.h, b.w, b.h);
+      ctx.fillStyle = 'rgba(255,64,64,0.55)';
+      ctx.fillRect(b.x, h - b.h, b.w, 2.5);
+      b.wins.forEach(function (win) {
+        var a = 0.25 + 0.65 * Math.abs(Math.sin(t * 0.7 + win.p));
+        ctx.fillStyle = 'rgba(255,190,120,' + a + ')';
+        ctx.fillRect(b.x + win.x, h - b.h + win.y, 3.4, 4.6);
+      });
+    });
+    ctx.font = '700 22px "Noto Sans SC",sans-serif';
+    ctx.fillStyle = 'rgba(255,214,190,0.9)';
+    ctx.fillText('H A M I L T O N · 1 2 . 0 9', w / 2, 492);
+  }
+  function drawLED(t) {
+    if (!ledBaseReady) { paintLED(ledBase.getContext('2d'), 0); ledBaseReady = true; }
+    var ctx = ledCtx;
+    ctx.drawImage(ledBase, 0, 0);
+    var pulse = 0.82 + Math.sin(t * 0.9) * 0.18;
+    var glow = ctx.createRadialGradient(512, 552, 60, 512, 552, 640);
+    glow.addColorStop(0, 'rgba(255,46,62,' + (0.13 * pulse) + ')');
+    glow.addColorStop(1, 'rgba(120,10,30,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, 1024, 512);
+    for (var j = 0; j < 70; j++) { // II 柱下段碎光 + 顶部星闪
+      var colX = (j % 2 === 0 ? 252 : 772) + Math.sin(j * 37.7) * 44;
+      var colY = 348 + ((j * 53.3 + t * 16) % 122);
+      var tw = 0.25 + 0.75 * Math.abs(Math.sin(t * 2.1 + j * 1.7));
+      ctx.fillStyle = 'rgba(255,196,170,' + tw + ')';
+      ctx.fillRect(colX, colY, 2.6, 2.6);
+      if (j < 36) {
+        ctx.fillStyle = 'rgba(240,244,255,' + (0.5 * Math.abs(Math.sin(t * 1.6 + j * 2.3))) + ')';
+        ctx.fillRect((j * 173.3) % 1024, (j * 41.7) % 74, 2.2, 2.2);
+      }
+    }
+    ledTex.needsUpdate = true;
+  }
+  drawLED(0);
+
+  /* ---------- 舞台 ---------- */
+  var stageGroup = new THREE.Group(); scene.add(stageGroup);
+  function sbox(w, h, d, material, x, y, z, ry) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    m.position.set(x, y, z); if (ry) m.rotation.y = ry; stageGroup.add(m); return m;
+  }
+  var deckMat = mat(0x11141d, 0.7);
+  sbox(STAGE.backX - STAGE.frontX, STAGE.deckY, STAGE.halfW * 2 + 3, deckMat, (STAGE.frontX + STAGE.backX) / 2, STAGE.deckY / 2, 0);
+  // 主 LED 墙
+  var mainScreen = new THREE.Mesh(new THREE.PlaneGeometry(23, 10.6),
+    new THREE.MeshBasicMaterial({ map: ledTex, fog: false })); // 舞台屏幕关雾：人群被雾柔化时，舞台始终清晰明亮，是画面焦点
+  mainScreen.position.set(STAGE.wallX, 6.1, 0); mainScreen.rotation.y = -Math.PI / 2; stageGroup.add(mainScreen);
+  sbox(0.7, 12.4, 24.4, mat(0x07080d, 0.9), STAGE.wallX + 0.45, 5.6, 0); // 墙体背板
+  // 两侧大屏（朝向观众席倾斜）
+  [[SCREEN_S.z, -0.5], [-SCREEN_S.z, 0.5]].forEach(function (cfg) {
+    var sc = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 5), new THREE.MeshBasicMaterial({ map: ledTex, fog: false }));
+    sc.position.set(SCREEN_S.x, SCREEN_S.y, cfg[0]);
+    sc.rotation.y = -Math.PI / 2 + cfg[1];
+    stageGroup.add(sc);
+    var frame = new THREE.Mesh(new THREE.BoxGeometry(0.3, 5.6, 9.4), mat(0x07080d, 0.9));
+    frame.position.set(SCREEN_S.x + 0.35, SCREEN_S.y, cfg[0]); frame.rotation.y = cfg[1]; stageGroup.add(frame);
+  });
+  // 延伸台 + B 舞台
+  sbox(STAGE.frontX - THRUST.tipX + 3, THRUST.deckY, 3.2, deckMat, (STAGE.frontX + THRUST.tipX) / 2 + 0.5, THRUST.deckY / 2, 0);
+  var bStageMesh = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, THRUST.deckY, 24), deckMat);
+  bStageMesh.position.set(THRUST.tipX, THRUST.deckY / 2, 0); stageGroup.add(bStageMesh);
+  // 灯光桁架
+  var trussMat = mat(0x3a4152, 0.45, 0.7);
+  sbox(0.5, 13.5, 0.5, trussMat, 27.5, 6.75, -11.6);
+  sbox(0.5, 13.5, 0.5, trussMat, 27.5, 6.75, 11.6);
+  sbox(0.5, 0.5, 24, trussMat, 27.5, 13.4, 0);
+  sbox(0.4, 12, 0.4, trussMat, 33, 6, -12.6);
+  sbox(0.4, 12, 0.4, trussMat, 33, 6, 12.6);
+  /* 表演者：真人比例造型（本地坐标面朝 +Z，整组转 -90° 后面朝观众席）。
+     黑色无袖上衣 + 黑裤、抱银色电吉他对着麦克风唱——按本轮巡演主视觉的造型做；
+     有脸（眉眼鼻口）、发型、手指与鞋，不再是剪影。材质关雾，保持舞台焦点清晰 */
+  var performer = new THREE.Group();
+  var performerHead, performerMouth, strumArm, performerGuitar;
+  (function buildPerformer() {
+    function sm(color, rough, metal) { return mat(color, rough == null ? 0.75 : rough, metal || 0, { fog: false }); }
+    var skin = sm(0xc98a64, 0.55), skinDark = sm(0xb57a56, 0.6), hairM = sm(0x17110d, 0.82);
+    var tankM = sm(0x121216, 0.88), pantsM = sm(0x1b1b22, 0.9), shoeM = sm(0x0e0e12, 0.5), soleM = sm(0xe8e2d8, 0.7);
+    function ball(parent, x, y, z, r, material, sx, sy, sz, rz) {
+      var m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), material);
+      m.position.set(x, y, z); m.scale.set(sx || 1, sy || 1, sz || 1);
+      if (rz) m.rotation.z = rz;
+      parent.add(m); return m;
+    }
+    function limb(parent, ax, ay, az, bx, by, bz, r, material) {
+      var a = new THREE.Vector3(ax, ay, az), b = new THREE.Vector3(bx, by, bz);
+      var len = a.distanceTo(b);
+      var m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(len - r, 0.02), 6, 16), material);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      parent.add(m); return m;
+    }
+    function pbox(parent, w, h, d, material, x, y, z, rx, ry, rz) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0);
+      parent.add(m); return m;
+    }
+    // 腿与鞋（站姿：一脚稍前，脚距打开）
+    limb(performer, 0.11, 0.94, 0, 0.19, 0.50, 0.04, 0.086, pantsM);   // 左大腿
+    limb(performer, 0.19, 0.50, 0.04, 0.23, 0.11, 0.07, 0.058, pantsM); // 左小腿
+    limb(performer, -0.11, 0.94, 0, -0.17, 0.50, -0.02, 0.086, pantsM); // 右大腿
+    limb(performer, -0.17, 0.50, -0.02, -0.21, 0.11, -0.04, 0.058, pantsM); // 右小腿
+    [[0.24, 0.10], [-0.22, -0.02]].forEach(function (f) {
+      pbox(performer, 0.105, 0.035, 0.28, soleM, f[0], 0.018, f[1] + 0.03);
+      pbox(performer, 0.10, 0.065, 0.26, shoeM, f[0], 0.065, f[1] + 0.025);
+      ball(performer, f[0], 0.055, f[1] + 0.15, 0.052, shoeM, 0.95, 0.75, 1.1); // 鞋头
+    });
+    // 骨盆 + 躯干（无袖上衣，肩宽腰细）
+    ball(performer, 0, 0.96, 0, 0.165, pantsM, 1.08, 0.78, 0.72);
+    var torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.195, 0.30, 8, 24), tankM);
+    torso.position.set(0, 1.21, 0); torso.scale.set(1.06, 1, 0.62); performer.add(torso);
+    ball(performer, 0, 1.385, 0.01, 0.185, tankM, 1.18, 0.62, 0.66);      // 胸肩
+    ball(performer, 0, 1.425, 0.085, 0.085, skin, 1.15, 0.72, 0.6);       // 领口露出的上胸
+    ball(performer, 0.235, 1.40, 0.01, 0.088, skin, 1, 1.05, 1);          // 左肩（无袖）
+    ball(performer, -0.235, 1.40, 0.01, 0.088, skin, 1, 1.05, 1);         // 右肩
+    // 吉他背带斜跨胸前
+    limb(performer, 0.17, 1.44, 0.10, -0.26, 0.94, 0.24, 0.026, sm(0x5e1220, 0.8));
+    // 左臂：扶琴颈
+    limb(performer, 0.235, 1.40, 0.01, 0.38, 1.04, 0.15, 0.064, skin);
+    limb(performer, 0.38, 1.04, 0.15, 0.295, 1.175, 0.325, 0.052, skin);
+    ball(performer, 0.295, 1.185, 0.335, 0.052, skin, 0.9, 1.05, 0.95);   // 左手握颈
+    for (var fi = 0; fi < 3; fi++) // 扣在指板上的手指
+      limb(performer, 0.265 + fi * 0.028, 1.225 - fi * 0.012, 0.345, 0.255 + fi * 0.028, 1.165 - fi * 0.012, 0.375, 0.0135, skin);
+    // 右臂：扫弦（前臂单独成组，动画里小幅摆动）
+    limb(performer, -0.235, 1.40, 0.01, -0.36, 1.07, 0.14, 0.064, skin);
+    strumArm = new THREE.Group(); strumArm.position.set(-0.36, 1.07, 0.14); performer.add(strumArm);
+    limb(strumArm, 0, 0, 0, 0.185, -0.205, 0.215, 0.052, skin);
+    ball(strumArm, 0.20, -0.22, 0.235, 0.05, skin, 0.92, 1.05, 0.95);    // 右手
+    var pick = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.045, 3), sm(0xd9232e, 0.5));
+    pick.position.set(0.215, -0.265, 0.25); pick.rotation.set(0.5, 0, 2.6); strumArm.add(pick);
+    // 电吉他：银色琴身 + 红色盘龙纹饰 + 深色琴颈
+    performerGuitar = new THREE.Group();
+    performerGuitar.position.set(-0.02, 0.96, 0.27);
+    performerGuitar.rotation.set(-0.06, -0.10, 0.62);
+    performer.add(performerGuitar);
+    var silver = sm(0xd6dbe4, 0.28, 0.85), darkWood = sm(0x2a1a12, 0.65), chrome = sm(0xb9c2cf, 0.25, 0.9);
+    var gShape = new THREE.Shape();
+    gShape.moveTo(-0.50, 0);
+    gShape.bezierCurveTo(-0.50, 0.20, -0.34, 0.245, -0.235, 0.155);
+    gShape.bezierCurveTo(-0.16, 0.26, -0.02, 0.225, 0.015, 0.105);
+    gShape.lineTo(0.07, 0.055); gShape.lineTo(0.07, -0.055);
+    gShape.bezierCurveTo(-0.02, -0.225, -0.16, -0.26, -0.235, -0.155);
+    gShape.bezierCurveTo(-0.34, -0.245, -0.50, -0.20, -0.50, 0);
+    var gBody = new THREE.Mesh(new THREE.ExtrudeGeometry(gShape, { depth: 0.065, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 }), silver);
+    gBody.position.z = -0.045; performerGuitar.add(gBody);
+    var dragon = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.017, 10, 32, 4.4), sm(0xb81c2c, 0.35, 0.55));
+    dragon.position.set(-0.27, 0.01, 0.038); dragon.rotation.z = 0.7; performerGuitar.add(dragon);
+    ball(performerGuitar, -0.155, 0.105, 0.04, 0.032, sm(0xb81c2c, 0.35, 0.55), 1.25, 0.8, 0.55); // 龙首
+    pbox(performerGuitar, 0.09, 0.11, 0.02, sm(0x141418, 0.5), -0.13, 0, 0.04);  // 拾音器
+    pbox(performerGuitar, 0.05, 0.13, 0.022, chrome, -0.30, 0, 0.04);           // 琴桥
+    pbox(performerGuitar, 0.72, 0.056, 0.034, darkWood, 0.40, 0, 0.012);        // 琴颈
+    pbox(performerGuitar, 0.17, 0.075, 0.03, silver, 0.82, 0.012, 0.012, 0, 0, 0.10); // 琴头
+    for (var fr = 0; fr < 7; fr++) pbox(performerGuitar, 0.006, 0.056, 0.006, chrome, 0.14 + fr * 0.085, 0, 0.032);
+    [-0.018, 0, 0.018].forEach(function (sy) { // 琴弦
+      var str = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 1.18, 4), chrome);
+      str.position.set(0.24, sy, 0.045); str.rotation.z = Math.PI / 2; performerGuitar.add(str);
+    });
+    // 头：脸、五官、发型（单独成组，唱歌时点头）
+    performerHead = new THREE.Group(); performerHead.position.set(0, 1.47, 0); performer.add(performerHead);
+    var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.058, 0.15, 16), skin);
+    neck.position.y = 0.02; performerHead.add(neck);
+    ball(performerHead, 0, 0.17, 0, 0.115, skin, 0.94, 1.16, 0.96);       // 头
+    ball(performerHead, 0, 0.082, 0.028, 0.082, skin, 0.86, 0.92, 0.9);   // 下颌
+    ball(performerHead, 0.108, 0.165, 0, 0.03, skin, 0.45, 0.85, 0.65);   // 左耳
+    ball(performerHead, -0.108, 0.165, 0, 0.03, skin, 0.45, 0.85, 0.65);  // 右耳
+    var eyeM = sm(0x1a120c, 0.35);
+    ball(performerHead, 0.042, 0.192, 0.102, 0.0115, eyeM, 1.25, 0.8, 0.5);
+    ball(performerHead, -0.042, 0.192, 0.102, 0.0115, eyeM, 1.25, 0.8, 0.5);
+    pbox(performerHead, 0.048, 0.009, 0.012, hairM, 0.044, 0.228, 0.104, 0, 0, -0.14); // 眉
+    pbox(performerHead, 0.048, 0.009, 0.012, hairM, -0.044, 0.228, 0.104, 0, 0, 0.14);
+    limb(performerHead, 0, 0.185, 0.104, 0, 0.138, 0.13, 0.0145, skinDark); // 鼻
+    performerMouth = ball(performerHead, 0, 0.088, 0.098, 0.027, sm(0x571f1c, 0.6), 1.15, 0.8, 0.45); // 张口唱歌
+    pbox(performerHead, 0.034, 0.011, 0.008, sm(0xf4ede2, 0.4), 0, 0.103, 0.108); // 上齿
+    ball(performerHead, 0, 0.21, -0.02, 0.121, hairM, 1.0, 1.04, 0.99);   // 发盖
+    ball(performerHead, 0.025, 0.295, 0.045, 0.088, hairM, 1.3, 0.55, 0.85, -0.16); // 侧分刘海
+    ball(performerHead, -0.055, 0.27, 0.02, 0.08, hairM, 1.15, 0.6, 0.9, 0.22);
+    ball(performerHead, 0.085, 0.235, -0.01, 0.072, hairM, 0.7, 0.95, 0.9); // 鬓侧
+    ball(performerHead, -0.085, 0.235, -0.01, 0.072, hairM, 0.7, 0.95, 0.9);
+    // 舞台光：背后红色轮廓光 + 正面暖光，把人从大屏前托出来
+    var rim = new THREE.PointLight(0xff5a3c, 1.6, 0, 0); rim.position.set(0.9, 2.3, -1.5); performer.add(rim);
+    var faceLight = new THREE.PointLight(0xffe3c2, 1.05, 0, 0);
+    faceLight.position.set(PERFORMER.x - 2.6, STAGE.deckY + 2.5, 2.3); stageGroup.add(faceLight);
+  })();
+  performer.position.set(PERFORMER.x, STAGE.deckY, PERFORMER.z);
+  performer.rotation.y = -Math.PI / 2; // 面朝观众席（西）
+  stageGroup.add(performer);
+  // 麦克风架：话筒头凑到嘴边（歌手抱吉他边弹边唱）
+  stageGroup.add(barBetween(
+    new THREE.Vector3(PERFORMER.x - 0.58, STAGE.deckY + 0.02, PERFORMER.z - 0.20),
+    new THREE.Vector3(PERFORMER.x - 0.30, STAGE.deckY + 1.50, PERFORMER.z - 0.07), 0.016));
+  var micBase = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.035, 20), mat(0x14161c, 0.5, 0.4, { fog: false }));
+  micBase.position.set(PERFORMER.x - 0.58, STAGE.deckY + 0.018, PERFORMER.z - 0.20); stageGroup.add(micBase);
+  var micBody = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.20, 14), mat(0x1c1f26, 0.45, 0.5, { fog: false }));
+  micBody.position.set(PERFORMER.x - 0.26, STAGE.deckY + 1.53, PERFORMER.z - 0.045);
+  micBody.rotation.z = 1.12; micBody.rotation.y = 0.18; stageGroup.add(micBody);
+  var micGrille = new THREE.Mesh(new THREE.SphereGeometry(0.047, 18, 14), mat(0x3a3f4a, 0.85, 0.25, { fog: false }));
+  micGrille.position.set(PERFORMER.x - 0.175, STAGE.deckY + 1.565, PERFORMER.z - 0.028);
+  micGrille.scale.set(1.15, 0.95, 0.95); stageGroup.add(micGrille);
+  var piano = new THREE.Group();
+  var pbody = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 1.05), mat(0x05060a, 0.25, 0.3)); pbody.position.y = 0.72; piano.add(pbody);
+  var plid = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 1.0), mat(0x05060a, 0.25, 0.3));
+  plid.position.set(0.1, 1.25, 0); plid.rotation.z = -0.5; piano.add(plid);
+  piano.position.set(31.5, STAGE.deckY, -4.2); piano.rotation.y = 0.5; stageGroup.add(piano);
+
+  /* ---------- 中央吊屏 ---------- */
+  var jumboCanvas = makeCanvas(512, 224), jumboCtx = jumboCanvas.getContext('2d');
+  var jumboTex = new THREE.CanvasTexture(jumboCanvas);
+  if ('colorSpace' in jumboTex && THREE.SRGBColorSpace) jumboTex.colorSpace = THREE.SRGBColorSpace;
+  function drawJumbo() {
+    var x = jumboCtx, A = curArtist();
+    var bg = x.createLinearGradient(0, 0, 0, 224);
+    bg.addColorStop(0, '#04050c'); bg.addColorStop(1, '#1c0409');
+    x.fillStyle = bg; x.fillRect(0, 0, 512, 224);
+    for (var i = 0; i < 70; i++) { // 星点
+      x.fillStyle = 'rgba(240,244,255,' + (0.3 + (i % 5) * 0.14) + ')';
+      x.fillRect((i * 89.7) % 512, (i * 47.3) % 190, 2, 2);
+    }
+    x.textAlign = 'center';
+    x.font = '700 190px Georgia,"Times New Roman",serif';
+    x.shadowColor = 'rgba(255,40,55,0.9)'; x.shadowBlur = 34;
+    x.fillStyle = 'rgba(238,32,48,0.92)';
+    x.fillText('I', 74, 196); x.fillText('I', 438, 196);
+    x.shadowBlur = 0;
+    x.font = '900 58px "Noto Serif SC","Songti SC","STSong",serif';
+    x.fillStyle = '#fff1e2';
+    x.fillText(A.jumbo2, 256, 104);
+    x.font = '700 27px "Noto Sans SC",sans-serif'; x.fillStyle = '#ffb59d';
+    x.fillText('THE BEST PLACE II', 256, 152);
+    x.font = '500 21px "Noto Sans SC",sans-serif'; x.fillStyle = 'rgba(255,222,200,0.9)';
+    x.fillText('王力宏 · HAMILTON · 12.09', 256, 192);
+    jumboTex.needsUpdate = true;
+  }
+  (function jumbotron() {
+    drawJumbo();
+    var side = new THREE.MeshBasicMaterial({ map: jumboTex, fog: false });
+    var cap = mat(0x0a0d14, 0.8);
+    // 四面都贴 LED 屏（材质序：+x/−x/+y/−y/+z/−z；只有顶、底用盖板）
+    var cube = new THREE.Mesh(new THREE.BoxGeometry(8.4, 3.9, 8.4), [side, side, cap, cap, side, side]);
+    cube.position.set(JUMBO.x, JUMBO.y, JUMBO.z); scene.add(cube);
+    var cable = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 27 - JUMBO.y - 1.9, 6), cap);
+    cable.position.set(JUMBO.x, (27 + JUMBO.y + 1.9) / 2, JUMBO.z); scene.add(cable);
+    var under = new THREE.PointLight(0xbfd6ff, 0.6, 0, 0); under.position.set(0, JUMBO.y - 3.4, 0); scene.add(under);
+  })();
+
+  /* ---------- 环屏 ribbon ---------- */
+  var ribbonCanvas = makeCanvas(2048, 48), ribbonCtx = ribbonCanvas.getContext('2d');
+  var ribbonTex = new THREE.CanvasTexture(ribbonCanvas);
+  if ('colorSpace' in ribbonTex && THREE.SRGBColorSpace) ribbonTex.colorSpace = THREE.SRGBColorSpace;
+  ribbonTex.wrapS = THREE.RepeatWrapping; ribbonTex.repeat.set(-3, 1); // 内侧观看需水平翻转，文字才正
+  function drawRibbon() {
+    var x = ribbonCtx, A = curArtist();
+    x.fillStyle = '#12040a'; x.fillRect(0, 0, 2048, 48);
+    x.font = '700 24px "Noto Sans SC",sans-serif'; x.fillStyle = '#ff9d85'; x.textAlign = 'left';
+    var msg = '最好的地方 II · THE BEST PLACE II · ';
+    for (var i = 0; i < 4; i++) x.fillText(msg, i * 512 + 8, 33);
+    ribbonTex.needsUpdate = true;
+  }
+  (function ribbon() {
+    drawRibbon();
+    // 半径 33：贴在上层看台前沿立面（|z|=33.5）内侧；半径再大就会埋进上层台阶里
+    var band = new THREE.Mesh(new THREE.CylinderGeometry(33, 33, 1.15, 48, 1, true),
+      new THREE.MeshBasicMaterial({ map: ribbonTex, side: THREE.BackSide, transparent: true, opacity: 0.92, fog: false }));
+    band.position.y = 15.1; scene.add(band);
+  })();
+
+  /* ---------- 灯光束 ---------- */
+  var beams = [], beamLamps = [];
+  (function makeBeams() {
+    var spots = [
+      { x: 27.5, y: 13.2, z: -8, tx: 29, tz: -2, c: 0xffb340 },
+      { x: 27.5, y: 13.2, z: 8, tx: 29, tz: 2, c: 0xff2e3e },
+      { x: 27.5, y: 13.2, z: -3, tx: 12, tz: 0, c: 0xffe0b8 },
+      { x: 27.5, y: 13.2, z: 3, tx: 12, tz: 0, c: 0xffb340 },
+      { x: 33, y: 11.8, z: -12.4, tx: 29.5, tz: 0, c: 0xff2e3e },
+      { x: 33, y: 11.8, z: 12.4, tx: 29.5, tz: 0, c: 0xff7a4d }
+    ];
+    spots.forEach(function (s, i) {
+      var from = new THREE.Vector3(s.x, s.y, s.z), to = new THREE.Vector3(s.tx, 1.4, s.tz);
+      var len = from.distanceTo(to);
+      var geo = new THREE.ConeGeometry(1.5 + len * 0.045, len, 18, 1, true);
+      geo.translate(0, -len / 2, 0);
+      var m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+        color: s.c, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending,
+        depthWrite: false, side: THREE.DoubleSide, fog: false
+      }));
+      m.position.copy(from); m.lookAt(to); m.rotateX(-Math.PI / 2);
+      m.userData = { baseZ: s.tz, phase: i * 1.37, from: from };
+      scene.add(m); beams.push(m);
+      var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 8), new THREE.MeshBasicMaterial({ color: s.c, fog: false }));
+      lamp.position.copy(from); scene.add(lamp); beamLamps.push(lamp);
+    });
+  })();
+
+  /* ================================================================
+     相机控制：拖动环顾 / 滚轮与双指缩放 / 预设视角
+     yaw=0 为正前方（向北看内场），正值向右转；pitch 正值抬头。
+     ================================================================ */
+  var VIEWS = { stage: {}, thrust: {}, front: {}, jumbo: {}, west: {} };
+  function computeViews() {
+    VIEWS.stage = { yaw: THREE.MathUtils.degToRad(bearing(SEAT.x, SEAT.z, PERFORMER.x, PERFORMER.z)), pitch: -0.13, fov: 55 };
+    VIEWS.thrust = { yaw: THREE.MathUtils.degToRad(bearing(SEAT.x, SEAT.z, THRUST.tipX, THRUST.z)), pitch: -0.15, fov: 55 };
+    VIEWS.front = { yaw: baseYaw, pitch: -0.05, fov: 58 };
+    // 吊屏俯仰角按当前座位实时算：从坐姿眼高望向吊屏中心的仰角，座位越近越高、越远越平
+    var jumboPitch = Math.atan2(JUMBO.y - EYE.sit, Math.hypot(JUMBO.x - SEAT.x, JUMBO.z - SEAT.z));
+    VIEWS.jumbo = { yaw: THREE.MathUtils.degToRad(bearing(SEAT.x, SEAT.z, JUMBO.x, JUMBO.z)), pitch: THREE.MathUtils.clamp(jumboPitch, -0.6, 1.35), fov: 55 };
+    VIEWS.west = { yaw: THREE.MathUtils.degToRad(bearing(SEAT.x, SEAT.z, -SEAT.x, -SEAT.z)), pitch: 0.03, fov: 58 };
+  }
+  computeViews();
+  var view = { yaw: VIEWS.stage.yaw, pitch: VIEWS.stage.pitch, fov: 55 };
+  var goal = { yaw: view.yaw, pitch: view.pitch, fov: 55 };
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var el = renderer.domElement;
+  var pointers = new Map(), pinchDist = 0, dragged = false;
+  el.addEventListener('pointerdown', function (e) {
+    el.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      var p = Array.from(pointers.values());
+      pinchDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+    }
+    dragged = true;
+    document.getElementById('hint').classList.add('gone');
+  });
+  el.addEventListener('pointermove', function (e) {
+    if (!pointers.has(e.pointerId)) return;
+    var prev = pointers.get(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      goal.yaw = THREE.MathUtils.clamp(goal.yaw - (e.clientX - prev.x) * 0.0032, baseYaw - 2.25, baseYaw + 2.25);
+      goal.pitch = THREE.MathUtils.clamp(goal.pitch + (e.clientY - prev.y) * 0.0032, -0.6, 1.35);
+      clearPresets();
+    } else if (pointers.size === 2) {
+      var p = Array.from(pointers.values());
+      var d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      if (pinchDist > 0) goal.fov = THREE.MathUtils.clamp(goal.fov - (d - pinchDist) * 0.09, 28, 70);
+      pinchDist = d;
+    }
+  });
+  function endPointer(e) { pointers.delete(e.pointerId); if (pointers.size < 2) pinchDist = 0; }
+  el.addEventListener('pointerup', endPointer);
+  el.addEventListener('pointercancel', endPointer);
+  el.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    goal.fov = THREE.MathUtils.clamp(goal.fov + e.deltaY * 0.03, 28, 70);
+  }, { passive: false });
+
+  var presetBtns = Array.from(document.querySelectorAll('[data-view]'));
+  function clearPresets() { presetBtns.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); }
+  function goView(name) {
+    var v = VIEWS[name]; if (!v) return;
+    goal.yaw = v.yaw; goal.pitch = v.pitch; goal.fov = v.fov;
+    if (reduced) { view.yaw = goal.yaw; view.pitch = goal.pitch; view.fov = goal.fov; }
+    presetBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === name ? 'true' : 'false'); });
+  }
+  presetBtns.forEach(function (b) { b.addEventListener('click', function () { goView(b.dataset.view); }); });
+
+  var standing = false;
+  var postureBtn = document.getElementById('postureBtn');
+  postureBtn.addEventListener('click', function () {
+    standing = !standing;
+    postureBtn.setAttribute('aria-pressed', standing ? 'true' : 'false');
+    postureBtn.textContent = standing ? '坐姿' : '站姿';
+  });
+  var labelsOn = true;
+  var labelBtn = document.getElementById('labelBtn');
+  var labelsEl = document.getElementById('labels');
+  labelBtn.addEventListener('click', function () {
+    labelsOn = !labelsOn;
+    labelBtn.setAttribute('aria-pressed', labelsOn ? 'true' : 'false');
+    labelsEl.style.display = labelsOn ? 'block' : 'none';
+  });
+  document.getElementById('zoomIn').addEventListener('click', function () { goal.fov = Math.max(28, goal.fov - 7); });
+  document.getElementById('zoomOut').addEventListener('click', function () { goal.fov = Math.min(70, goal.fov + 7); });
+
+  /* 手机端底部控制可收缩：收起后只留一个展开把手，把画面让出来 */
+  var controlsEl = document.getElementById('controls');
+  var controlsToggle = document.getElementById('controlsToggle');
+  var controlsToggleLabel = document.getElementById('controlsToggleLabel');
+  controlsToggle.addEventListener('click', function () {
+    var collapsed = controlsEl.classList.toggle('collapsed');
+    document.body.classList.toggle('controls-collapsed', collapsed);
+    controlsToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    controlsToggleLabel.textContent = collapsed ? '展开视角控制' : '收起';
+  });
+
+  var infoBtn = document.getElementById('infoBtn');
+  var infoEl = document.getElementById('info');
+  var customBtn = document.getElementById('customBtn');
+  var customEl = document.getElementById('custom');
+  function syncInfo() {
+    var open = infoBtn.getAttribute('aria-expanded') === 'true';
+    infoEl.style.display = open ? 'block' : 'none';
+  }
+  function syncCustom() {
+    var open = customBtn.getAttribute('aria-expanded') === 'true';
+    customEl.style.display = open ? 'block' : 'none';
+  }
+  infoBtn.addEventListener('click', function () {
+    var open = infoBtn.getAttribute('aria-expanded') === 'true';
+    infoBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
+    if (!open) { customBtn.setAttribute('aria-expanded', 'false'); syncCustom(); }
+    syncInfo();
+  });
+  customBtn.addEventListener('click', function () {
+    var open = customBtn.getAttribute('aria-expanded') === 'true';
+    customBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
+    if (!open) { infoBtn.setAttribute('aria-expanded', 'false'); syncInfo(); }
+    syncCustom();
+  });
+  if (window.innerWidth <= 760) infoBtn.setAttribute('aria-expanded', 'false');
+  syncInfo(); syncCustom();
+
+  /* ---------- 选座位 ---------- */
+  function applySeat() {
+    var sec = SECTIONS[state.sec];
+    SEAT = currentSeatPos();
+    EYE.sit = SEAT.platformY + 1.18; EYE.stand = SEAT.platformY + 1.62;
+    baseYaw = Math.atan2(-sec.ox, sec.oz);
+    renderInfo(); drawLocator(); computeViews(); buildOwnRow(); refreshCrowd();
+    goView('stage');
+  }
+  /* 本场固定为王力宏：舞台主题在建场时即按王力宏一套生成 */
+  var secSel = document.getElementById('secSel');
+  var rowSel = document.getElementById('rowSel');
+  var seatSel = document.getElementById('seatSel');
+  function addPlaceholder(sel, text) {
+    var o = document.createElement('option'); o.value = ''; o.textContent = text; sel.appendChild(o);
+  }
+  function buildSecOptions(sel) {
+    addPlaceholder(sel, '请选择区');
+    var g1 = document.createElement('optgroup'); g1.label = '看台区（104–118）';
+    ['104', '105', '106', '107', '108', '109', '110', '111', '112', '113', '114', '115', '116', '117', '118'].forEach(function (k) {
+      var o = document.createElement('option'); o.value = k; o.textContent = k + '区'; g1.appendChild(o);
+    });
+    sel.appendChild(g1);
+    var g2 = document.createElement('optgroup'); g2.label = '内场与包厢';
+    ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'J', '115A', '116A', '117A'].forEach(function (k) {
+      var o = document.createElement('option'); o.value = k; o.textContent = SECTIONS[k].label; g2.appendChild(o);
+    });
+    sel.appendChild(g2);
+  }
+  function fillRowsEl(secKey, rowEl, curRow) {
+    var sec = SECTIONS[secKey];
+    rowEl.innerHTML = '';
+    addPlaceholder(rowEl, '请选择排');
+    if (!sec) { rowEl.disabled = true; rowEl.value = ''; return; }
+    for (var r = sec.rowMin; r <= sec.rowMax; r++) {
+      var o = document.createElement('option'); o.value = r; o.textContent = rowLabel(sec, r); rowEl.appendChild(o);
+    }
+    rowEl.disabled = false;
+    rowEl.value = curRow ? String(curRow) : '';
+  }
+  function fillSeatsEl(secKey, rowVal, seatEl, curSeat) {
+    var sec = SECTIONS[secKey];
+    seatEl.innerHTML = '';
+    addPlaceholder(seatEl, '请选择座位号');
+    if (!sec || !rowVal) { seatEl.disabled = true; seatEl.value = ''; return; }
+    for (var n = 1; n <= sec.seats; n++) {
+      var o = document.createElement('option'); o.value = n; o.textContent = n + '号'; seatEl.appendChild(o);
+    }
+    seatEl.disabled = false;
+    seatEl.value = curSeat ? String(curSeat) : '';
+  }
+  buildSecOptions(secSel);
+  function fillRows() { fillRowsEl(state.sec, rowSel, state.row); }
+  function fillSeats() { fillSeatsEl(state.sec, state.row, seatSel, state.seat); }
+  function syncSeatSelects() { secSel.value = state.sec || ''; fillRows(); fillSeats(); }
+  secSel.addEventListener('change', function () {
+    state.sec = secSel.value || null;
+    state.row = null; state.seat = null; // 换区后重新选排和座位号，三项选齐才切视角
+    fillRows(); fillSeats();
+  });
+  rowSel.addEventListener('change', function () {
+    state.row = rowSel.value ? parseInt(rowSel.value, 10) : null;
+    state.seat = null;
+    fillSeats();
+  });
+  seatSel.addEventListener('change', function () {
+    state.seat = seatSel.value ? parseInt(seatSel.value, 10) : null;
+    if (hasSeat()) applySeat();
+  });
+  syncSeatSelects();
+  setTimeout(function () { document.getElementById('hint').classList.add('gone'); }, 9000);
+
+  /* ---------- 开场引导：先选座，再进 3D 视角 ---------- */
+  var welcomeEl = document.getElementById('welcome');
+  var wSecSel = document.getElementById('wSecSel');
+  var wRowSel = document.getElementById('wRowSel');
+  var wSeatSel = document.getElementById('wSeatSel');
+  var enterBtn = document.getElementById('enterBtn');
+  var wPreview = document.getElementById('wPreview');
+  buildSecOptions(wSecSel);
+  function syncWelcome() {
+    wSecSel.value = state.sec || '';
+    fillRowsEl(state.sec, wRowSel, state.row);
+    fillSeatsEl(state.sec, state.row, wSeatSel, state.seat);
+    enterBtn.disabled = !hasSeat();
+    if (!state.sec) wPreview.textContent = '先选一个区开始。';
+    else if (!state.row) wPreview.innerHTML = '已选 <b>' + secName() + '</b>，接着选排。';
+    else if (!state.seat) wPreview.innerHTML = '已选 <b>' + secName() + ' ' + rowLabel(SECTIONS[state.sec], state.row) + '</b>，再选座位号就能进去了。';
+    else {
+      var secW = SECTIONS[state.sec];
+      var pp = seatPosFor(secW, state.row, state.seat < secW.seats ? state.seat + 0.5 : state.seat);
+      wPreview.innerHTML = '<b>' + seatLabel() + '</b> · 到主舞台约 ' + Math.round(dist2d(pp.x, pp.z, PERFORMER.x, PERFORMER.z)) + ' 米，点下面按钮进去坐下看。';
+    }
+  }
+  wSecSel.addEventListener('change', function () {
+    state.sec = wSecSel.value || null; state.row = null; state.seat = null;
+    syncSeatSelects(); syncWelcome();
+  });
+  wRowSel.addEventListener('change', function () {
+    state.row = wRowSel.value ? parseInt(wRowSel.value, 10) : null; state.seat = null;
+    syncSeatSelects(); syncWelcome();
+  });
+  wSeatSel.addEventListener('change', function () {
+    state.seat = wSeatSel.value ? parseInt(wSeatSel.value, 10) : null;
+    syncSeatSelects(); syncWelcome();
+  });
+  function closeWelcome() {
+    welcomeEl.classList.add('gone');
+    setTimeout(function () { welcomeEl.style.display = 'none'; }, 500);
+  }
+  enterBtn.addEventListener('click', function () {
+    if (!hasSeat()) return;
+    applySeat();
+    customBtn.setAttribute('aria-expanded', 'false'); syncCustom();
+    closeWelcome();
+  });
+  document.getElementById('skipBtn').addEventListener('click', closeWelcome);
+  syncWelcome();
+
+  /* ---------- 3D 标注投影 ---------- */
+  var LABELS = [
+    { p: new THREE.Vector3(PERFORMER.x, 4.6, 0), name: '主舞台', key: 'stage' },
+    { p: new THREE.Vector3(THRUST.tipX, 3.4, 0), name: '延伸台尽头', key: 'thrust' },
+    { p: new THREE.Vector3(SCREEN_S.x, 9.6, SCREEN_S.z), name: '侧屏（南侧）', key: 'screen' },
+    { p: new THREE.Vector3(JUMBO.x, JUMBO.y + 2.6, JUMBO.z), name: '中央吊屏', key: 'jumbo' },
+    { p: new THREE.Vector3(WEST.x, 10, 0), name: '对面看台', key: 'west' }
+  ];
+  LABELS.forEach(function (l) {
+    var d = document.createElement('div');
+    d.className = 'lbl';
+    d.innerHTML = '<span class="tag">' + l.name + '</span><span class="dist"></span>';
+    labelsEl.appendChild(d); l.el = d; l.distEl = d.querySelector('.dist');
+  });
+  var projV = new THREE.Vector3();
+  function updateLabels() {
+    if (!labelsOn) return;
+    LABELS.forEach(function (l) {
+      projV.copy(l.p).project(camera);
+      var behind = projV.z > 1 || projV.z < -1;
+      if (behind || Math.abs(projV.x) > 1.12 || Math.abs(projV.y) > 1.12) { l.el.style.opacity = '0'; return; }
+      l.el.style.opacity = '1';
+      l.el.style.left = ((projV.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+      l.el.style.top = ((-projV.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+      l.distEl.textContent = '约 ' + Math.round(camera.position.distanceTo(l.p)) + ' 米';
+    });
+  }
+
+  /* ---------- 尺寸与主循环 ---------- */
+  window.addEventListener('resize', function () {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  var lastNow = performance.now(), frames = 0, ledTimer = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    var nowMs = performance.now();
+    var dt = Math.min((nowMs - lastNow) / 1000, 0.05); lastNow = nowMs;
+    var t = nowMs / 1000;
+    frames++;
+    try {
+      var k = reduced ? 1 : 1 - Math.pow(0.0001, dt); // 平滑跟随
+      view.yaw += (goal.yaw - view.yaw) * k;
+      view.pitch += (goal.pitch - view.pitch) * k;
+      view.fov += (goal.fov - view.fov) * k;
+      var targetY = standing ? EYE.stand : EYE.sit;
+      camPos.y += (targetY - camPos.y) * k;
+      camPos.x += (SEAT.x - camPos.x) * k;
+      camPos.z += (SEAT.z - camPos.z) * k;
+      camera.position.copy(camPos);
+      camera.fov = view.fov; camera.updateProjectionMatrix();
+      var cp = Math.cos(view.pitch);
+      var dir = new THREE.Vector3(Math.sin(view.yaw) * cp, Math.sin(view.pitch), -Math.cos(view.yaw) * cp);
+      camera.lookAt(camPos.clone().add(dir));
+
+      if (!reduced) {
+        performer.position.y = STAGE.deckY + Math.abs(Math.sin(t * 1.4)) * 0.018; // 随节拍轻点，脚不离台面太多
+        performer.rotation.y = -Math.PI / 2 + Math.sin(t * 0.45) * 0.17; // 面朝观众席，左右转身照顾两侧
+        performerHead.rotation.x = -0.07 + Math.sin(t * 1.4) * 0.055; // 仰头唱 + 点头
+        performerHead.rotation.z = Math.sin(t * 0.7) * 0.05;
+        performerMouth.scale.y = 0.62 + (Math.sin(t * 3.1) * 0.5 + 0.5) * 0.5; // 口型开合
+        strumArm.rotation.z = Math.sin(t * 5.6) * 0.11; // 扫弦
+        performerGuitar.rotation.z = 0.62 + Math.sin(t * 1.4) * 0.022;
+        beams.forEach(function (b) {
+          var sway = Math.sin(t * 0.5 + b.userData.phase) * 2.6;
+          var to = new THREE.Vector3(16 + sway * 0.4, 1.2, b.userData.baseZ + sway);
+          b.lookAt(to); b.rotateX(-Math.PI / 2);
+        });
+        ledTimer += dt;
+        if (ledTimer > 0.24) { drawLED(t); ledTimer = 0; } // LED 重绘降频一半：大屏动画观感不变，主线程负担明显降低
+        washMagenta.intensity = 1.05 + Math.sin(t * 0.9) * 0.25;
+        washCyan.intensity = 1.0 + Math.cos(t * 0.8) * 0.25;
+        phoneMesh.material.opacity = 0.46 + Math.sin(t * 2.2) * 0.05; // 手机屏保持暖白微光，呼吸感很轻
+      }
+      renderer.render(scene, camera);
+      updateLabels();
+    } catch (err) {
+      var elx = document.getElementById('err');
+      if (elx && elx.style.display !== 'block') { elx.style.display = 'block'; elx.textContent = '渲染出错：' + err.message; }
+    }
+  }
+  animate();
+})();
+    </script>
+  </body>
+</html>
