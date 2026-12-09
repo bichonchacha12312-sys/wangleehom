@@ -344,8 +344,8 @@
       <p class="verdict" id="verdict"></p>
       <p class="basis">
         模拟依据：TD Coliseum 公开演唱会座位图（末端舞台配置：舞台设在东端；各区排数与
-        座位号顺序按公开座位图，看台自舞台侧一端起数、内场每区自南端向北递增；115A/116A/117A 包厢按字母排
-        Row A–C、每排 1–12 号建模）与 NHL 标准冰面尺寸
+        座位号顺序按公开座位图，看台自舞台侧一端起数、内场每区自南端向北递增；包厢按字母排建模，
+        115A/117A 为 Row A–D、116A 为 Row A–C，每排 1–12 号）与 NHL 标准冰面尺寸
         （61 × 26 米）。舞台搭建细节（延伸台、屏幕）按该场馆标准演唱会配置模拟，
         实际制作以现场为准。参考：
         <a href="https://www.ticketiq.com/td-coliseum-seating-chart/" target="_blank" rel="noopener">TicketIQ 场馆座位图</a> ·
@@ -442,16 +442,23 @@
      只是向西多出后排。 */
   SECTIONS['G'] = floorSection(-25.6, -2.5, 5.2, 11.2, '内场 G 区');
   SECTIONS['J'] = floorSection(-25.6, -2.5, -11.2, -5.2, '内场 J 区');
-  function suiteSection(x0, x1, label) {
-    /* 包厢是字母排：内部仍用 1/2/3 表示前后位置（1 最靠内场），显示时换成 Row A/B/C；
-       每排座位号到 12 号，这样 116A Row C 11–12 这类座位选得到 */
+  function suiteSection(x0, x1, rowMax, label) {
+    /* 包厢是字母排：内部仍用 1/2/3/4 表示前后位置（1 最靠内场），显示时换成 Row A/B/C/D；
+       每排座位号到 12 号，这样 116A Row C 11–12 这类座位选得到。
+       Ticketmaster 本场卖过 115A Row D 与 117A Row D，故这两区补到 Row D；
+       116A 没有 Row D 的线索，仍只到 Row C。三个包厢不再共用同一排数定义。
+       Row A/B/C 的位置不动（cz 与排距 0.95 不变），Row D 中心 z≈-15.03，
+       包厢矩形北缘按同一后缘余量（末排中心以北 0.22 米）随排数向北延：
+       三排时为 -14.3（116A 不变），四排时为 -15.25，Row D 落在矩形内。 */
+    var tread = 0.95;
+    var backZ = -(11.8 + 0.38 + (rowMax - 1) * tread + 0.22);
     return { cx: (x0 + x1) / 2, cz: -11.8, ox: 0, oz: -1, tx: 1, tz: 0,
-      rowMin: 1, rowMax: 3, seats: 12, width: x1 - x0, letterRows: true,
-      flat: true, tread: 0.95, pitch: 0.55, baseY: 0.3, rect: [x0, -14.3, x1, -11.8], label: label };
+      rowMin: 1, rowMax: rowMax, seats: 12, width: x1 - x0, letterRows: true,
+      flat: true, tread: tread, pitch: 0.55, baseY: 0.3, rect: [x0, backZ, x1, -11.8], label: label };
   }
-  SECTIONS['115A'] = suiteSection(-14, -4.7, '115A 内场包厢');
-  SECTIONS['116A'] = suiteSection(-4.7, 4.7, '116A 内场包厢');
-  SECTIONS['117A'] = suiteSection(4.7, 14, '117A 内场包厢');
+  SECTIONS['115A'] = suiteSection(-14, -4.7, 4, '115A 内场包厢');
+  SECTIONS['116A'] = suiteSection(-4.7, 4.7, 3, '116A 内场包厢');
+  SECTIONS['117A'] = suiteSection(4.7, 14, 4, '117A 内场包厢');
   Object.keys(SECTIONS).forEach(function (k) {
     var s = SECTIONS[k];
     var l1 = Math.hypot(s.ox, s.oz); s.ox /= l1; s.oz /= l1;
@@ -510,7 +517,7 @@
     };
   }
   function secName() { var s = SECTIONS[state.sec]; return s && s.label ? s.label : (state.sec + '区'); }
-  function rowLabel(sec, row) { // 包厢显示字母排（Row A/B/C），其余区仍是数字排
+  function rowLabel(sec, row) { // 包厢显示字母排（Row A–D），其余区仍是数字排
     return sec && sec.letterRows ? 'Row ' + String.fromCharCode(64 + row) : row + '排';
   }
   function seatLabel() {
@@ -574,7 +581,7 @@
     if (sec.flat) {
       document.getElementById('verdict').innerHTML =
         '按场馆标准末端舞台布局模拟，你坐在内场地面层，' + stagePhrase + '。舞台台面高约 1.6 米，坐着看基本平视；延伸台伸到内场中段，尽头离你约 <b>' +
-        Math.round(m.dThrust) + ' 米</b>' + thrustPhrase + '——歌手走到延伸台时非常近。前方就是内场其他排座椅，前排观众坐着时一般不挡，但前面的人站起来时，低处座位容易被挡住下半个舞台；较近一侧的大屏离你约 ' +
+        Math.round(m.dThrust) + ' 米</b>' + thrustPhrase + '——歌手走到延伸台时非常近。内场没有站立区，观众都坐在座椅上，前排观众坐着时一般不挡；较近一侧的大屏离你约 ' +
         Math.round(m.dScreen) + ' 米，看特写很清楚。';
     } else {
       document.getElementById('verdict').innerHTML =
@@ -612,8 +619,11 @@
     // 西中 MIX 调音区（G/J 之间、E 区以西的空地）
     g += rect(-23, -3.2, -15, 3.2, '#3a3f52', 1);
     g += '<text x="' + px(-19) + '" y="' + (py(0) + 2) + '" fill="#9aa6c4" font-size="6" text-anchor="middle">MIX</text>';
-    // 北侧内场包厢 115A/116A/117A
-    g += rect(-14, -14.3, 14, -11.8, '#2c4a7c', 0.9);
+    // 北侧内场包厢 115A/116A/117A：按各区自己的矩形画（115A/117A 有 Row D，进深更深；116A 仍三排）
+    ['115A', '116A', '117A'].forEach(function (k) {
+      var sr = SECTIONS[k].rect;
+      g += rect(sr[0], sr[1], sr[2], sr[3], '#2c4a7c', 0.9);
+    });
     // 延伸台 + 主舞台
     g += rect(THRUST.tipX, -1.6, STAGE.frontX, 1.6, '#ffb340', 0.9);
     g += rect(STAGE.frontX, -STAGE.halfW, STAGE.backX, STAGE.halfW, '#ffb340', 1);
@@ -922,13 +932,8 @@
     headPts.push({ x: -21.4, y: 1.98, z: -0.5, st: 1 });
     headPts.push({ x: -21.4, y: 1.98, z: 0.7, st: 1 });
   })();
-  // 延伸台两侧站立围观（Pit）
-  for (var pi = 0; pi < 170; pi++) {
-    var ang = Math.random() * Math.PI * 2, rad = 1.8 + Math.random() * 2.6;
-    var px2 = THRUST.tipX - 1 + Math.cos(ang) * rad * 0.8, pz2 = Math.sin(ang) * rad;
-    if (px2 > 8.6 && Math.abs(pz2) < 1.7) continue;
-    headPts.push({ x: px2, y: 1.62 + Math.random() * 0.08, z: pz2, st: 1 });
-  }
+  /* 内场没有站立区：延伸台附近不设站立 Pit，内场观众全部坐在各自座椅上（坐姿）。
+     「站姿」按钮只抬高相机眼高（模拟你自己站起来看），与观众人群无关，不耦合。 */
   var seatMesh = new THREE.InstancedMesh(seatGeo, mat(0x3b3442, 0.95), seatPts.length);
   seatPts.forEach(function (p, i) {
     dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, p.ry || 0, 0); dummy.updateMatrix();
@@ -1080,9 +1085,10 @@
     if (!hasSeat()) return; // 未选座位时不生成「自己这一排」的座椅与栏杆
     var sec = SECTIONS[state.sec];
     var ry = Math.atan2(sec.ox, sec.oz);
+    var pitch = sec.pitch || PITCH; // 与 seatPosFor 同一座距（包厢 0.55、内场 0.62、看台 0.47），邻座位置不再被压缩
     for (var n = 1; n <= sec.seats; n++) {
       if (n === state.seat || n === state.seat + 1) continue; // 你自己的连座空出来给相机
-      var off = ((sec.seats - 1) / 2 - (n - 0.5)) * PITCH;
+      var off = ((sec.seats - 1) / 2 - (n - 0.5)) * pitch;
       if (Math.abs(off) > sec.width / 2 - 0.24) continue; // 排宽不得超出看台宽度：落在台阶外的两端座位不画
       var p = seatPosFor(sec, state.row, n);
       var b = new THREE.Mesh(ownBackGeo, ownSeatMat);
