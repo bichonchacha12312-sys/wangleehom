@@ -255,6 +255,57 @@
         #welcome .card{ max-height:calc(100dvh - 24px); }
       }
 
+      /* ---------- 座位卡分享 ---------- */
+      #shareBtnTop{ background:var(--gold); color:var(--gold-ink); border-color:transparent; }
+      #shareBtnTop[hidden], #shareBtnPanel[hidden]{ display:none !important; }
+      #shareBtnPanel{
+        width:100%; min-height:50px; margin-top:14px; border:none; border-radius:12px;
+        background:var(--gold); color:var(--gold-ink); font-size:15.5px; font-weight:900; cursor:pointer;
+      }
+      #shareBtnPanel:active, #shareBtnTop:active{ filter:brightness(.92); }
+      @media (max-width:760px){
+        body.has-seat header{ max-width:calc(100vw - 142px); }
+      }
+      #shareModal{
+        position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center;
+        padding:18px; background:rgba(3,5,10,.62);
+        backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px);
+      }
+      #shareModal.open{ display:flex; }
+      #shareModal .card{
+        position:relative; width:min(430px, 100%); padding:20px 20px 18px;
+        max-height:calc(100dvh - 36px); overflow-y:auto; scrollbar-width:thin;
+      }
+      #shareModal h2{ margin:0 44px 4px 0; font-size:19px; font-weight:900; }
+      #shareModal .sub{ margin:0 0 14px; font-size:13px; line-height:1.6; color:var(--muted); }
+      #shareClose{
+        position:absolute; top:14px; right:14px; width:44px; height:44px; padding:0; border-radius:50%;
+        display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
+        border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); color:var(--ink);
+        font-size:19px; line-height:1; -webkit-tap-highlight-color:transparent;
+      }
+      #shareImg{
+        display:block; width:100%; height:auto; max-height:54dvh; object-fit:contain;
+        border-radius:14px; border:1px solid rgba(255,179,64,.35); background:#07030a;
+      }
+      #shareDownload, #shareCopy{
+        display:flex; align-items:center; justify-content:center; width:100%; min-height:52px;
+        margin-top:12px; border-radius:12px; font-size:15.5px; font-weight:900; cursor:pointer;
+        text-decoration:none; -webkit-tap-highlight-color:transparent;
+      }
+      #shareDownload{ background:var(--gold); color:var(--gold-ink); border:none; }
+      #shareCopy{ background:transparent; color:var(--ink); border:1px solid rgba(255,255,255,.22); }
+      #shareDownload:active, #shareCopy:active{ filter:brightness(.92); }
+      #shareLinkText{
+        margin:12px 0 0; text-align:center; font-size:13.5px; color:var(--gold); font-weight:700;
+        user-select:all; -webkit-user-select:all; word-break:break-all;
+      }
+      #shareStatus{ margin:8px 0 0; text-align:center; font-size:13px; line-height:1.6; color:var(--muted); min-height:21px; }
+      @media (max-width:760px){
+        #shareModal{ align-items:flex-end; padding:12px; }
+        #shareModal .card{ max-height:calc(100dvh - 24px); }
+      }
+
       /* ---------- error / fallback ---------- */
       #err{
         position:fixed; inset:auto 14px 14px 14px; z-index:50; display:none;
@@ -308,6 +359,7 @@
     <div class="topbtns">
       <button id="customBtn" aria-expanded="true" aria-controls="custom">选座位</button>
       <button id="infoBtn" aria-expanded="false" aria-controls="info">座位数据</button>
+      <button id="shareBtnTop" class="share-open-btn" hidden>分享座位卡</button>
     </div>
 
     <div id="hint">先选好座位 · 选好后拖动画面环顾 · 滚轮 / 双指缩放</div>
@@ -375,7 +427,21 @@
         <label>座位号<select id="seatSel" aria-label="选择座位号"></select></label>
       </div>
       <p class="sub" style="margin:10px 0 0">视角取所选座位与下一号连座的正中（选到最后一号时取单座）。看台座位号自舞台侧一端起数，内场每区自南端向北递增，包厢 1 号在西端向东递增，与场馆座位图一致。</p>
+      <button id="shareBtnPanel" class="share-open-btn" hidden>分享座位卡</button>
     </aside>
+
+    <div id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+      <div class="card glass">
+        <h2 id="shareTitle">分享座位卡</h2>
+        <p class="sub">这是你当前座位的视角卡片。下载图片发给朋友，或者复制应用链接，让他们也选自己的座位看。</p>
+        <button id="shareClose" type="button" aria-label="关闭座位卡">✕</button>
+        <img id="shareImg" alt="座位卡预览：当前 3D 视角截图与座位信息" />
+        <a id="shareDownload" href="#" download="王力宏座位卡.png">下载座位卡图片（PNG）</a>
+        <button id="shareCopy" type="button">复制应用链接</button>
+        <p id="shareLinkText">wangleehom-i1ke.vercel.app</p>
+        <p id="shareStatus" aria-live="polite"></p>
+      </div>
+    </div>
 
     <div id="nogl"><div class="box">
       <h2>这个设备没能打开 3D</h2>
@@ -579,6 +645,7 @@
       (isPairSeat(sec, state.row, state.seat) ? state.seat + '–' + (state.seat + 1) + '号' : state.seat + '号');
   }
   function renderInfo() {
+    syncShareBtns(); // 座位状态一变就同步「分享座位卡」按钮的显隐（函数在下方定义，靠声明提升）
     if (!hasSeat()) {
       if (state.sec && state.row) {
         // 已选区和排、还没选座位号：立刻清掉上一个座位的标题/数据，相机不动、不猜默认座
@@ -1845,6 +1912,7 @@
   var wPreview = document.getElementById('wPreview');
   buildSecOptions(wSecSel);
   function syncWelcome() {
+    syncShareBtns(); // 开场引导里选座状态变化时同步分享按钮显隐
     wSecSel.value = state.sec || '';
     fillRowsEl(state.sec, wRowSel, state.row);
     fillSeatsEl(state.sec, state.row, wSeatSel, state.seat);
@@ -1882,6 +1950,193 @@
   });
   document.getElementById('skipBtn').addEventListener('click', closeWelcome);
   syncWelcome();
+
+
+  /* ---------- 座位卡分享 ----------
+     选好完整座位且相机已坐到该座位后，顶栏与选座面板出现「分享座位卡」。
+     点击后把当前 3D 画布同帧截下，合成一张红金主题的座位卡 PNG 预览，
+     可下载图片或复制应用链接。不改座位数据、相机与选座流程。 */
+  var APP_URL = 'https://wangleehom-i1ke.vercel.app';
+  var shareBtnEls = Array.from(document.querySelectorAll('.share-open-btn'));
+  var shareModal = document.getElementById('shareModal');
+  var shareImg = document.getElementById('shareImg');
+  var shareDownload = document.getElementById('shareDownload');
+  var shareCopyBtn = document.getElementById('shareCopy');
+  var shareStatus = document.getElementById('shareStatus');
+  var shareCloseBtn = document.getElementById('shareClose');
+  var shareReturnFocus = null;
+  function shareReady() {
+    if (!hasSeat()) return false;
+    var pos = currentSeatPos(); // 相机必须已坐到所选座位（开场引导里选好但还没进入时不显示）
+    return Math.abs(pos.x - SEAT.x) < 0.01 && Math.abs(pos.z - SEAT.z) < 0.01;
+  }
+  function syncShareBtns() {
+    if (!shareBtnEls) return; // 首次 renderInfo 在本段执行前调用，此时按钮列表还没赋值
+    var show = shareReady();
+    shareBtnEls.forEach(function (b) { b.hidden = !show; });
+    document.body.classList.toggle('has-seat', show);
+  }
+  function rrPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
+  }
+  function drawCover(ctx, img, x, y, w, h) { // 等比填满并居中裁切，画面中心（用户正看的方向）不丢
+    var scale = Math.max(w / img.width, h / img.height);
+    var sw = w / scale, sh = h / scale;
+    ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
+  }
+  function fitFont(ctx, text, weight, size, maxW) {
+    var fam = '"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.font = weight + ' ' + size + 'px ' + fam;
+    while (ctx.measureText(text).width > maxW && size > 36) {
+      size -= 4;
+      ctx.font = weight + ' ' + size + 'px ' + fam;
+    }
+    return size;
+  }
+  function buildSeatCard() {
+    var W = 1080, H = 1380;
+    var card = makeCanvas(W, H), ctx = card.getContext('2d');
+    // 底：与主屏同款黑底星空 + 底部红晕 + 两侧发光红 II 柱
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#04050c'); bg.addColorStop(0.55, '#0a0612'); bg.addColorStop(1, '#1c0409');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    var glow = ctx.createRadialGradient(W / 2, H + 80, 60, W / 2, H + 80, 720);
+    glow.addColorStop(0, 'rgba(255,46,62,0.38)');
+    glow.addColorStop(0.55, 'rgba(190,20,40,0.14)');
+    glow.addColorStop(1, 'rgba(120,10,30,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    var seed = 20261209;
+    function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+    for (var i = 0; i < 150; i++) {
+      ctx.fillStyle = 'rgba(240,244,255,' + (0.25 + rnd() * 0.65) + ')';
+      ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H, 0.8 + rnd() * 1.8, 0, 6.29); ctx.fill();
+    }
+    [58, W - 72].forEach(function (bx) {
+      var bar = ctx.createLinearGradient(0, 0, 0, H);
+      bar.addColorStop(0, 'rgba(255,96,64,0.55)');
+      bar.addColorStop(0.55, 'rgba(238,32,48,0.42)');
+      bar.addColorStop(1, 'rgba(140,10,28,0.30)');
+      ctx.fillStyle = bar; ctx.fillRect(bx, 0, 14, H);
+    });
+    // 当前 3D 视角截图：同帧重绘后立刻取画布，不需要 preserveDrawingBuffer
+    renderer.render(scene, camera);
+    ctx.save();
+    rrPath(ctx, 48, 48, W - 96, 700, 24); ctx.clip();
+    drawCover(ctx, renderer.domElement, 48, 48, W - 96, 700);
+    ctx.restore();
+    rrPath(ctx, 48, 48, W - 96, 700, 24);
+    ctx.strokeStyle = 'rgba(255,179,64,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+    // 手写签名体标题（复用大屏同一套绘制）
+    drawTourTitle(ctx, W / 2, 872, 96, true);
+    ctx.textAlign = 'center'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.font = '700 40px "Noto Sans SC","PingFang SC",sans-serif';
+    ctx.fillStyle = '#ffb340';
+    ctx.fillText('王力宏 12/9 · TD Coliseum Hamilton', W / 2, 942);
+    var seatText = seatLabel();
+    fitFont(ctx, seatText, '900', 68, 880);
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
+    ctx.fillText(seatText, W / 2, 1026);
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    var m = computeMetrics();
+    ctx.font = '500 37px "Noto Sans SC","PingFang SC",sans-serif';
+    ctx.fillStyle = '#d8deeb';
+    ctx.fillText('离主舞台约 ' + Math.round(m.dPerformer) + ' 米 · 延伸台尽头约 ' + Math.round(m.dThrust) + ' 米', W / 2, 1086);
+    ctx.strokeStyle = 'rgba(255,120,90,0.65)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 250, 1134); ctx.lineTo(W / 2 - 26, 1134);
+    ctx.moveTo(W / 2 + 26, 1134); ctx.lineTo(W / 2 + 250, 1134);
+    ctx.stroke();
+    ctx.save(); ctx.translate(W / 2, 1134); ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = '#ff5040'; ctx.fillRect(-7, -7, 14, 14); ctx.restore();
+    ctx.font = '500 32px "Noto Sans SC","PingFang SC",sans-serif';
+    ctx.fillStyle = '#9aa7bd';
+    ctx.fillText('打开链接，选你的座位看视角', W / 2, 1196);
+    ctx.font = '700 44px "Noto Sans SC","PingFang SC",sans-serif';
+    ctx.fillStyle = '#ffb340';
+    ctx.fillText('wangleehom-i1ke.vercel.app', W / 2, 1256);
+    ctx.font = '400 26px "Noto Sans SC","PingFang SC",sans-serif';
+    ctx.fillStyle = '#7d8698';
+    ctx.fillText('模拟视角，实际布置以现场为准', W / 2, 1320);
+    rrPath(ctx, 24, 24, W - 48, H - 48, 30);
+    ctx.strokeStyle = 'rgba(255,179,64,0.35)'; ctx.lineWidth = 2; ctx.stroke();
+    return card;
+  }
+  function openShare(opener) {
+    if (!shareReady()) return;
+    shareReturnFocus = opener || document.activeElement;
+    shareStatus.textContent = '正在生成座位卡…';
+    shareDownload.removeAttribute('href');
+    shareModal.classList.add('open');
+    shareCloseBtn.focus();
+    function generate() {
+      try {
+        var url = buildSeatCard().toDataURL('image/png');
+        shareImg.src = url;
+        shareImg.alt = '座位卡预览：' + seatLabel() + '的视角截图与座位信息';
+        shareDownload.href = url;
+        shareDownload.setAttribute('download', '王力宏座位卡-' + seatLabel().replace(/\s+/g, '') + '.png');
+        shareStatus.textContent = '长按图片也可以保存到相册。';
+      } catch (e) {
+        shareStatus.textContent = '座位卡生成失败，请再试一次。';
+      }
+    }
+    // 手写字体到齐再画标题，避免回退字体定死；等太久就直接生成
+    if (document.fonts && document.fonts.load && !document.fonts.check('90px "Zhi Mang Xing"')) {
+      var waited = false;
+      var timer = setTimeout(function () { if (!waited) { waited = true; generate(); } }, 900);
+      document.fonts.load('90px "Zhi Mang Xing"', '最好的地方').then(function () {
+        if (!waited) { waited = true; clearTimeout(timer); generate(); }
+      }).catch(function () {
+        if (!waited) { waited = true; clearTimeout(timer); generate(); }
+      });
+    } else {
+      generate();
+    }
+  }
+  function closeShare() {
+    shareModal.classList.remove('open');
+    if (shareReturnFocus && shareReturnFocus.focus) shareReturnFocus.focus();
+  }
+  shareBtnEls.forEach(function (b) {
+    b.addEventListener('click', function (e) { openShare(e.currentTarget); });
+  });
+  shareCloseBtn.addEventListener('click', closeShare);
+  shareModal.addEventListener('click', function (e) { if (e.target === shareModal) closeShare(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && shareModal.classList.contains('open')) closeShare();
+  });
+  shareDownload.addEventListener('click', function () {
+    shareStatus.textContent = '已开始下载座位卡图片。';
+  });
+  shareCopyBtn.addEventListener('click', function () {
+    function done(ok) {
+      shareStatus.textContent = ok ? '应用链接已复制，发给朋友吧。' : '复制没成功，长按上面的链接文字手动复制。';
+    }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = APP_URL;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(APP_URL).then(function () { done(true); }).catch(fallback);
+    } else {
+      fallback();
+    }
+  });
+  syncShareBtns();
 
   /* ---------- 3D 标注投影 ---------- */
   var LABELS = [
