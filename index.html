@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="data:," />
     <title>王力宏 12/9 · 座位视角模拟</title>
+    <script defer src="assets/vercel-insights.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link id="fontCss" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@900&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -519,10 +520,25 @@
   }
   function renderInfo() {
     if (!hasSeat()) {
-      document.getElementById('seatTitle').textContent = '先选一个座位';
-      document.getElementById('infoSub').textContent = '还没选座位——选好区、排、座位号，这里会显示这个位置的距离和视角点评。';
-      document.getElementById('facts').innerHTML = '';
-      document.getElementById('verdict').innerHTML = '点右上角「选座位」，依次选好<b>区、排、座位号</b>，3D 视角会立刻坐到那个位置，你就能看到坐在那里看舞台是什么样、离舞台多远。';
+      if (state.sec && state.row) {
+        // 已选区和排、还没选座位号：立刻清掉上一个座位的标题/数据，相机不动、不猜默认座
+        document.getElementById('seatTitle').textContent =
+          '已选' + secName() + ' ' + rowLabel(SECTIONS[state.sec], state.row) + '，再选座位号';
+        document.getElementById('infoSub').textContent = '选好座位号后，这里会显示这个位置的距离和视角点评。';
+        document.getElementById('facts').innerHTML = '';
+        document.getElementById('verdict').innerHTML = '';
+      } else if (state.sec) {
+        // 已选区、还没选排：同上，清掉旧显示
+        document.getElementById('seatTitle').textContent = '已选' + secName() + '，接着选排';
+        document.getElementById('infoSub').textContent = '选好排和座位号后，这里会显示这个位置的距离和视角点评。';
+        document.getElementById('facts').innerHTML = '';
+        document.getElementById('verdict').innerHTML = '';
+      } else {
+        document.getElementById('seatTitle').textContent = '先选一个座位';
+        document.getElementById('infoSub').textContent = '还没选座位——选好区、排、座位号，这里会显示这个位置的距离和视角点评。';
+        document.getElementById('facts').innerHTML = '';
+        document.getElementById('verdict').innerHTML = '点右上角「选座位」，依次选好<b>区、排、座位号</b>，3D 视角会立刻坐到那个位置，你就能看到坐在那里看舞台是什么样、离舞台多远。';
+      }
       var ng0 = document.getElementById('noglText');
       if (ng0) ng0.textContent = '这台设备没能打开 3D 视角模拟。换一台支持 WebGL 的设备打开本页，选好座位后就能看到坐在那里看舞台的完整模拟画面。';
       return;
@@ -1684,6 +1700,11 @@
     baseYaw = Math.atan2(-sec.ox, sec.oz);
     renderInfo(); drawLocator(); computeViews(); buildOwnRow(); refreshCrowd();
     goView('stage');
+    /* 选座后相机直接贴到新座位，不走平滑追赶：标题/数据是立刻变的，
+       画面必须同一时刻变，否则看起来像角度没更新（小步换座尤其明显）。
+       拖动/预设仍走原来的平滑跟随。 */
+    view.yaw = goal.yaw; view.pitch = goal.pitch; view.fov = goal.fov;
+    camPos.set(SEAT.x, standing ? EYE.stand : EYE.sit, SEAT.z);
   }
   /* 本场固定为王力宏：舞台主题在建场时即按王力宏一套生成 */
   var secSel = document.getElementById('secSel');
@@ -1735,15 +1756,18 @@
     state.sec = secSel.value || null;
     state.row = null; state.seat = null; // 换区后重新选排和座位号，三项选齐才切视角
     fillRows(); fillSeats();
+    renderInfo(); drawLocator(); // 未选齐：立刻清掉旧标题/数据，相机不动
   });
   rowSel.addEventListener('change', function () {
     state.row = rowSel.value ? parseInt(rowSel.value, 10) : null;
     state.seat = null;
     fillSeats();
+    renderInfo(); drawLocator(); // 未选齐：立刻清掉旧标题/数据，相机不动
   });
   seatSel.addEventListener('change', function () {
     state.seat = seatSel.value ? parseInt(seatSel.value, 10) : null;
     if (hasSeat()) applySeat();
+    else { renderInfo(); drawLocator(); }
   });
   syncSeatSelects();
   setTimeout(function () { document.getElementById('hint').classList.add('gone'); }, 9000);
