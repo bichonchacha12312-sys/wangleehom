@@ -306,6 +306,83 @@
         #shareModal .card{ max-height:calc(100dvh - 24px); }
       }
 
+      /* ---------- 手机端 UI 收整（桌面端不动） ----------
+         信息面板默认收成一条只留区排座、点开展开；抬头缩短、标题副标题分行；
+         选座位/座位数据并入底部视角控制栏，右上角只留分享座位卡；
+         3D 画面去掉主舞台/延伸台尽头/侧屏标签与距离字（距离进信息面板）。 */
+      #headerToggle{ display:none; }
+      header .event-short{ display:none; }
+      header .distance{ display:none; }
+      #panelBtnRow{ display:none; }
+      @media (max-width:760px){
+        .topbtns #customBtn, .topbtns #infoBtn{ display:none; }
+        header{
+          top:12px; left:12px; max-width:calc(100vw - 24px);
+          padding:10px 42px 10px 14px; pointer-events:auto; cursor:pointer;
+          -webkit-tap-highlight-color:transparent;
+        }
+        body.has-seat header{ max-width:calc(100vw - 134px); }
+        header .event{ font-size:11.5px; letter-spacing:.05em; white-space:nowrap; }
+        header .event-full{ display:none; }
+        header .event-short{ display:inline; }
+        header h1{ margin:2px 0 0; font-size:17px; line-height:1.3; }
+        header h1 .thin{ display:block; margin-top:1px; font-size:13.5px; }
+        header h1 .thin .dash{ display:none; }
+        header.collapsed .event,
+        header.collapsed h1 .thin,
+        header.collapsed p.simnote,
+        header.collapsed .distance{ display:none; }
+        header.collapsed h1{ margin:0; }
+        header:not(.collapsed) .distance:not([hidden]){
+          display:block; margin:6px 0 0; font-size:12px; font-weight:700; color:var(--gold);
+          line-height:1.6; font-variant-numeric:tabular-nums;
+        }
+        header .distance span{ white-space:nowrap; }
+        #headerToggle{
+          display:inline-flex; align-items:center; justify-content:center;
+          position:absolute; right:6px; top:50%; transform:translateY(-50%);
+          width:34px; height:34px; padding:0; border-radius:50%; cursor:pointer;
+          border:1px solid rgba(255,179,64,.45); background:rgba(255,179,64,.14); color:var(--gold);
+          -webkit-tap-highlight-color:transparent;
+        }
+        #headerToggle svg{ width:18px; height:18px; display:block; transition:transform .25s ease; }
+        header:not(.collapsed) #headerToggle svg{ transform:rotate(180deg); }
+
+        /* 底部控制栏：选座位/座位数据第一行，视角按钮一行排开，收起钮与第一行同排 */
+        #controls{ width:calc(100vw - 20px); padding:8px 10px 10px; gap:0; border-radius:20px; }
+        #controlsBody{ width:100%; gap:7px; }
+        #controls .crow{ width:100%; flex-wrap:nowrap; gap:7px; }
+        #panelBtnRow{ display:flex; padding-right:71px; }
+        #panelBtnRow button{
+          flex:1 1 0; min-height:46px; padding:0 8px; border-radius:999px; cursor:pointer;
+          border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.07);
+          font-size:14px; font-weight:700; color:var(--ink); white-space:nowrap;
+          -webkit-tap-highlight-color:transparent;
+        }
+        #panelBtnRow button[aria-expanded="true"]{ background:var(--gold); border-color:transparent; color:var(--gold-ink); }
+        #controlsToggle{
+          position:absolute; top:8px; right:10px; min-width:64px; min-height:46px; padding:0 10px;
+        }
+        #controls.collapsed{ width:auto; padding:6px; border-radius:999px; }
+        #controls.collapsed #controlsToggle{ position:static; min-width:132px; min-height:44px; }
+        #controls .chip{ flex:1 1 0; min-height:46px; padding:0 4px; font-size:13.5px; }
+        #controls .zoomgrp{ flex:1.35 1 0; gap:7px; }
+        #controls .zoomgrp .chip{ min-width:0; min-height:46px; padding:0; font-size:20px; }
+        #info, #custom{
+          bottom:calc(202px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          max-height:calc(100dvh - 292px);
+        }
+
+        /* 3D 标注：手机上去掉压在屏幕上的主舞台/延伸台尽头/侧屏标签与距离字 */
+        .lbl-stage, .lbl-thrust, .lbl-screen{ display:none !important; }
+        .lbl .dist{ display:none; }
+      }
+      @media (max-width:360px){
+        #controls .chip{ font-size:12.5px; }
+        header h1{ font-size:16px; }
+      }
+      @media (prefers-reduced-motion: reduce){ #headerToggle svg{ transition:none; } }
+
       /* ---------- error / fallback ---------- */
       #err{
         position:fixed; inset:auto 14px 14px 14px; z-index:50; display:none;
@@ -349,11 +426,15 @@
       </div>
     </div>
 
-    <header class="glass">
-      <div class="event" id="eventLine">王力宏 LEEHOM WANG · TD COLISEUM, HAMILTON · 2026年12月9日</div>
-      <h1><span id="seatTitle">先选一个座位</span> <span class="thin">—— 看看坐在这里看出去什么样</span></h1>
+    <header class="glass collapsed" id="seatHeader">
+      <div class="event" id="eventLine"><span class="event-full">王力宏 LEEHOM WANG · TD COLISEUM, HAMILTON · 2026年12月9日</span><span class="event-short">王力宏 · TD COLISEUM · 12月9日</span></div>
+      <h1><span id="seatTitle">先选一个座位</span> <span class="thin"><span class="dash">—— </span>看看坐在这里看出去什么样</span></h1>
+      <p class="distance" id="headerDistance" hidden></p>
       <p>第一人称 3D 视角模拟：选好区、排、座位号，相机就架到那个座位上，按场馆演唱会座位图与标准场地尺寸建模。</p>
       <p class="simnote">舞台、延伸台与屏幕按场馆标准布局模拟，本场实际布置以现场为准。</p>
+      <button id="headerToggle" type="button" aria-expanded="false" aria-label="展开座位信息">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.5 9 12 15.5 18.5 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
     </header>
 
     <div class="topbtns">
@@ -369,6 +450,7 @@
         <span id="controlsToggleLabel">收起</span><span class="chev" aria-hidden="true">⌄</span>
       </button>
       <div id="controlsBody">
+        <div class="crow" id="panelBtnRow"></div>
         <div class="crow">
           <button class="chip" data-view="stage" aria-pressed="true">主舞台</button>
           <button class="chip" data-view="thrust" aria-pressed="false">延伸台</button>
@@ -646,7 +728,9 @@
   }
   function renderInfo() {
     syncShareBtns(); // 座位状态一变就同步「分享座位卡」按钮的显隐（函数在下方定义，靠声明提升）
+    var headerDistance = document.getElementById('headerDistance');
     if (!hasSeat()) {
+      headerDistance.hidden = true; headerDistance.textContent = '';
       if (state.sec && state.row) {
         // 已选区和排、还没选座位号：立刻清掉上一个座位的标题/数据，相机不动、不猜默认座
         document.getElementById('seatTitle').textContent =
@@ -664,7 +748,7 @@
         document.getElementById('seatTitle').textContent = '先选一个座位';
         document.getElementById('infoSub').textContent = '还没选座位——选好区、排、座位号，这里会显示这个位置的距离和视角点评。';
         document.getElementById('facts').innerHTML = '';
-        document.getElementById('verdict').innerHTML = '点右上角「选座位」，依次选好<b>区、排、座位号</b>，3D 视角会立刻坐到那个位置，你就能看到坐在那里看舞台是什么样、离舞台多远。';
+        document.getElementById('verdict').innerHTML = (window.innerWidth <= 760 ? '点底部「选座位」' : '点右上角「选座位」') + '，依次选好<b>区、排、座位号</b>，3D 视角会立刻坐到那个位置，你就能看到坐在那里看舞台是什么样、离舞台多远。';
       }
       var ng0 = document.getElementById('noglText');
       if (ng0) ng0.textContent = '这台设备没能打开 3D 视角模拟。换一台支持 WebGL 的设备打开本页，选好座位后就能看到坐在那里看舞台的完整模拟画面。';
@@ -672,6 +756,11 @@
     }
     var m = computeMetrics();
     var sec = SECTIONS[state.sec];
+    /* 距离信息进信息面板（手机上展开顶部信息条可见；座位数据面板里另有完整数字） */
+    headerDistance.innerHTML = '<span>主舞台约 ' + Math.round(m.dPerformer) + ' 米</span> · ' +
+      '<span>延伸台约 ' + Math.round(m.dThrust) + ' 米</span> · ' +
+      '<span>侧屏约 ' + Math.round(m.dScreen) + ' 米</span>';
+    headerDistance.hidden = false;
     document.getElementById('seatTitle').textContent = seatLabel();
     document.getElementById('infoSub').textContent = secName() + ' · ' + rowLabel(sec, state.row) + ' · ' +
       (isPairSeat(sec, state.row, state.seat) ? state.seat + '–' + (state.seat + 1) + '号（双人连座，视角取两座正中）' : state.seat + '号');
@@ -1801,6 +1890,32 @@
     var open = customBtn.getAttribute('aria-expanded') === 'true';
     customEl.style.display = open ? 'block' : 'none';
   }
+  /* 手机端：顶部信息面板默认收成一条（只留区排座），点开展开；桌面端不收、点击无效 */
+  var seatHeader = document.getElementById('seatHeader');
+  var headerToggle = document.getElementById('headerToggle');
+  seatHeader.addEventListener('click', function () {
+    if (window.innerWidth > 760) return;
+    var collapsed = seatHeader.classList.toggle('collapsed');
+    headerToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    headerToggle.setAttribute('aria-label', collapsed ? '展开座位信息' : '收起座位信息');
+  });
+  /* 手机端：选座位/座位数据移进底部视角控制栏，右上角只留分享座位卡；桌面端移回右上角 */
+  var topBtnsEl = document.querySelector('.topbtns');
+  var panelBtnRow = document.getElementById('panelBtnRow');
+  var shareBtnTopEl = document.getElementById('shareBtnTop');
+  var mobileMq = window.matchMedia('(max-width: 760px)');
+  function placePanelBtns() {
+    if (mobileMq.matches) {
+      panelBtnRow.appendChild(customBtn);
+      panelBtnRow.appendChild(infoBtn);
+    } else {
+      topBtnsEl.insertBefore(customBtn, shareBtnTopEl);
+      topBtnsEl.insertBefore(infoBtn, shareBtnTopEl);
+    }
+  }
+  placePanelBtns();
+  if (mobileMq.addEventListener) mobileMq.addEventListener('change', placePanelBtns);
+  else if (mobileMq.addListener) mobileMq.addListener(placePanelBtns);
   infoBtn.addEventListener('click', function () {
     var open = infoBtn.getAttribute('aria-expanded') === 'true';
     infoBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
@@ -2148,7 +2263,7 @@
   ];
   LABELS.forEach(function (l) {
     var d = document.createElement('div');
-    d.className = 'lbl';
+    d.className = 'lbl lbl-' + l.key; // 手机端靠 key 类隐藏主舞台/延伸台/侧屏标签（见 CSS）
     d.innerHTML = '<span class="tag">' + l.name + '</span><span class="dist"></span>';
     labelsEl.appendChild(d); l.el = d; l.distEl = d.querySelector('.dist');
   });
@@ -2160,8 +2275,15 @@
       var behind = projV.z > 1 || projV.z < -1;
       if (behind || Math.abs(projV.x) > 1.12 || Math.abs(projV.y) > 1.12) { l.el.style.opacity = '0'; return; }
       l.el.style.opacity = '1';
-      l.el.style.left = ((projV.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-      l.el.style.top = ((-projV.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+      var lx = (projV.x * 0.5 + 0.5) * window.innerWidth;
+      var ly = (-projV.y * 0.5 + 0.5) * window.innerHeight;
+      if (window.innerWidth <= 760) {
+        /* 手机上把标签钳制在屏幕内，不再一半被裁在屏幕外 */
+        lx = Math.max(56, Math.min(window.innerWidth - 56, lx));
+        ly = Math.max(72, Math.min(window.innerHeight - 56, ly));
+      }
+      l.el.style.left = lx + 'px';
+      l.el.style.top = ly + 'px';
       l.distEl.textContent = '约 ' + Math.round(camera.position.distanceTo(l.p)) + ' 米';
     });
   }
