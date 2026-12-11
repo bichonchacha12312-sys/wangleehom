@@ -9,7 +9,7 @@
     <script defer src="assets/vercel-insights.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link id="fontCss" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@900&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <link id="fontCss" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@900&family=Zhi+Mang+Xing&display=swap" rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" />
     <style>
       :root{
         --bg:#04060b;
@@ -204,6 +204,18 @@
       #welcome .wevent{ font-size:11.5px; letter-spacing:.12em; color:var(--gold); font-weight:700; }
       #welcome h2{ margin:5px 0 6px; font-size:21px; font-weight:900; line-height:1.3; }
       #welcome .sub{ margin:0; font-size:13px; line-height:1.65; color:var(--muted); }
+      .cityrow{ display:flex; gap:9px; margin-top:15px; }
+      .citybtn{
+        flex:1 1 0; min-height:64px; padding:10px 12px; border-radius:13px; cursor:pointer;
+        border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.05);
+        color:var(--muted); text-align:left; -webkit-tap-highlight-color:transparent;
+        transition:background .2s ease, border-color .2s ease, color .2s ease;
+      }
+      .citybtn .cname{ display:block; font-size:16px; font-weight:900; color:var(--ink); line-height:1.3; }
+      .citybtn .cmeta{ display:block; margin-top:2px; font-size:11.5px; line-height:1.45; }
+      .citybtn[aria-pressed="true"]{ background:rgba(255,179,64,.16); border-color:var(--gold); color:#f3d9ae; }
+      .citybtn[aria-pressed="true"] .cname{ color:var(--gold); }
+      .citybtn .ended{ color:var(--faint); font-weight:700; }
       .wfield{ margin-top:12px; }
       .wfield label{ display:block; font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:5px; letter-spacing:.06em; }
       .wfield select{
@@ -264,7 +276,7 @@
       }
       #shareBtnPanel:active, #shareBtnTop:active{ filter:brightness(.92); }
       @media (max-width:760px){
-        body.has-seat header{ max-width:calc(100vw - 142px); }
+        body.has-seat header{ max-width:calc(100vw - 124px); }
       }
       #shareModal{
         position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center;
@@ -306,10 +318,150 @@
         #shareModal .card{ max-height:calc(100dvh - 24px); }
       }
 
+      /* ---------- 顶栏：分享座位卡小一点 + 参考歌单入口 ---------- */
+      #shareBtnTop{ min-height:36px; padding:0 14px; font-size:13px; }
+      #setlistBtn{ border-color:rgba(255,179,64,.45); color:var(--gold); }
+      @media (min-width:761px){ .topbtns{ align-items:center; } }
+      @media (max-width:760px){
+        #shareBtnTop{ min-height:40px; padding:0 13px; font-size:13px; }
+        #setlistBtn{ min-height:40px; padding:0 13px; font-size:13px; }
+      }
+
+      /* ---------- 参考歌单页（最好的地方 II 红金主题） ---------- */
+      #setlist{
+        position:fixed; inset:0; z-index:65; display:none; overflow-y:auto;
+        overscroll-behavior:contain; color:#f6ead9;
+        background:
+          radial-gradient(120% 55% at 50% -8%, rgba(214,32,39,.42), rgba(214,32,39,0) 62%),
+          radial-gradient(85% 45% at 50% 112%, rgba(255,140,40,.16), rgba(255,140,40,0) 62%),
+          linear-gradient(180deg, #180409 0%, #0e0208 48%, #070208 100%);
+        -webkit-overflow-scrolling:touch;
+      }
+      #setlist.open{ display:block; }
+      #setlist::before{
+        content:""; position:fixed; inset:0; pointer-events:none; opacity:.55;
+        background-image:
+          radial-gradient(1.2px 1.2px at 12% 18%, rgba(255,226,180,.9), transparent 60%),
+          radial-gradient(1px 1px at 28% 8%, rgba(255,226,180,.7), transparent 60%),
+          radial-gradient(1.4px 1.4px at 44% 22%, rgba(255,240,210,.85), transparent 60%),
+          radial-gradient(1px 1px at 63% 12%, rgba(255,226,180,.65), transparent 60%),
+          radial-gradient(1.2px 1.2px at 78% 26%, rgba(255,240,210,.8), transparent 60%),
+          radial-gradient(1px 1px at 90% 10%, rgba(255,226,180,.7), transparent 60%),
+          radial-gradient(1px 1px at 7% 42%, rgba(255,226,180,.5), transparent 60%),
+          radial-gradient(1.2px 1.2px at 94% 48%, rgba(255,226,180,.5), transparent 60%),
+          radial-gradient(1px 1px at 18% 68%, rgba(255,226,180,.4), transparent 60%),
+          radial-gradient(1px 1px at 85% 74%, rgba(255,226,180,.4), transparent 60%);
+      }
+      .sl-wrap{
+        position:relative; z-index:1; max-width:820px; margin:0 auto;
+        padding:0 20px calc(44px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        animation:slUp .45s ease both;
+      }
+      @keyframes slUp{ from{ opacity:0; transform:translateY(14px); } to{ opacity:1; transform:none; } }
+      @media (prefers-reduced-motion: reduce){ .sl-wrap{ animation:none; } }
+      #setlistClose{
+        position:fixed; z-index:3;
+        top:calc(14px + env(safe-area-inset-top, 0px)); right:14px;
+        width:44px; height:44px; padding:0; border-radius:50%; cursor:pointer;
+        display:inline-flex; align-items:center; justify-content:center;
+        border:1px solid rgba(255,205,140,.35); background:rgba(24,4,9,.72); color:#f6ead9;
+        font-size:18px; line-height:1; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+        -webkit-tap-highlight-color:transparent;
+      }
+      .sl-hero{ position:relative; text-align:center; padding:56px 8px 4px; }
+      .sl-hero::before, .sl-hero::after{
+        content:""; position:absolute; top:0; bottom:-26px; width:30px; border-radius:5px 5px 0 0;
+        background:linear-gradient(180deg, #ffb340 0 7px, #e0232e 7px, #8f0f1b 62%, rgba(143,15,27,0) 100%);
+        box-shadow:0 0 34px rgba(224,35,46,.45); opacity:.9;
+      }
+      .sl-hero::before{ left:calc(50% - 318px); }
+      .sl-hero::after{ right:calc(50% - 318px); }
+      @media (max-width:700px){ .sl-hero::before, .sl-hero::after{ display:none; } }
+      .sl-tour{ margin:0; font-size:12px; letter-spacing:.22em; font-weight:700; color:var(--gold); }
+      .sl-title{
+        margin:2px 0 0; font-family:"Zhi Mang Xing","Ma Shan Zheng",cursive; font-weight:400;
+        font-size:clamp(56px, 14vw, 96px); line-height:1.15; color:#fff7ea;
+        text-shadow:0 0 26px rgba(255,64,64,.55), 0 2px 0 rgba(120,8,18,.6);
+      }
+      .sl-title .ii{
+        font-family:"Noto Serif SC",serif; font-weight:900; font-size:.42em; color:var(--gold);
+        vertical-align:.85em; margin-left:.12em; letter-spacing:.04em;
+        text-shadow:0 0 16px rgba(255,179,64,.5);
+      }
+      .sl-en{ margin:0; font-size:13px; letter-spacing:.5em; font-weight:700; color:#f3d9ae; text-indent:.5em; }
+      .sl-slogan{ margin:12px 0 0; font-size:13.5px; color:rgba(246,234,217,.78); letter-spacing:.06em; }
+      .sl-note{
+        max-width:620px; margin:26px auto 0; padding:15px 18px 14px; text-align:left;
+        border:1px solid rgba(255,179,64,.32); border-radius:14px;
+        background:linear-gradient(180deg, rgba(120,14,24,.34), rgba(40,4,12,.42));
+        box-shadow:inset 0 1px 0 rgba(255,220,170,.14);
+      }
+      .sl-note h2{
+        margin:0 0 5px; font-family:"Zhi Mang Xing","Ma Shan Zheng",cursive; font-weight:400;
+        font-size:27px; line-height:1.2; color:var(--gold);
+      }
+      .sl-note p{ margin:0; font-size:13.5px; line-height:1.75; color:rgba(246,234,217,.92); }
+      .sl-note b{ color:#ffd98a; }
+      .sl-sec{ margin-top:36px; }
+      .sl-sec-head{ display:flex; align-items:center; gap:14px; margin:0 2px 8px; }
+      .sl-sec-head::before, .sl-sec-head::after{
+        content:""; flex:1; height:1px;
+        background:linear-gradient(90deg, rgba(255,179,64,0), rgba(255,179,64,.55), rgba(255,179,64,0));
+      }
+      .sl-sec-head h3{
+        margin:0; font-family:"Zhi Mang Xing","Ma Shan Zheng",cursive; font-weight:400;
+        font-size:30px; line-height:1.2; color:#ffd98a; white-space:nowrap;
+        text-shadow:0 0 14px rgba(255,140,40,.35);
+      }
+      .sl-sec-head .cnt{ font-size:11.5px; letter-spacing:.14em; color:rgba(246,234,217,.55); white-space:nowrap; }
+      .sl-list{ margin:0; padding:0; list-style:none; }
+      @media (min-width:720px){
+        .sl-list.cols{ display:grid; grid-template-columns:1fr 1fr; column-gap:40px; }
+      }
+      .sl-list.solo{ max-width:540px; margin:0 auto; }
+      .sl-row{
+        display:flex; align-items:baseline; gap:12px; padding:10px 10px 9px;
+        border-bottom:1px solid rgba(255,205,140,.10); border-radius:8px;
+      }
+      .sl-row .no{
+        flex:none; width:32px; text-align:right;
+        font-family:"Noto Serif SC",serif; font-weight:900; font-size:15px; color:var(--gold);
+        font-variant-numeric:tabular-nums;
+      }
+      .sl-row .name{ font-size:16.5px; font-weight:500; letter-spacing:.02em; white-space:nowrap; }
+      .sl-row .dots{ flex:1; min-width:14px; border-bottom:1px dotted rgba(255,205,140,.28); transform:translateY(-4px); }
+      .sl-tag{
+        flex:none; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:.06em;
+        color:#ffd98a; border:1px solid rgba(255,179,64,.45); background:rgba(255,179,64,.10);
+        transform:translateY(-1px);
+      }
+      .sl-list.solo .sl-row{ border-bottom-color:rgba(255,205,140,.14); }
+      .sl-encore .sl-row{
+        margin-bottom:9px; padding:13px 16px 12px; border:1px solid rgba(255,179,64,.22);
+        background:linear-gradient(90deg, rgba(190,22,34,.30), rgba(90,8,18,.16) 70%);
+      }
+      .sl-encore .sl-row .no{ font-size:17px; }
+      .sl-encore .sl-row .name{ font-size:17.5px; font-weight:700; }
+      .sl-foot{ margin-top:42px; text-align:center; }
+      #setlistBack{
+        min-height:50px; padding:0 30px; border:none; border-radius:999px; cursor:pointer;
+        background:var(--gold); color:var(--gold-ink); font-size:15.5px; font-weight:900;
+        -webkit-tap-highlight-color:transparent;
+      }
+      #setlistBack:active{ filter:brightness(.92); }
+      .sl-source{ margin:16px 0 0; font-size:12px; color:rgba(246,234,217,.5); letter-spacing:.04em; }
+      @media (max-width:420px){
+        .sl-row{ gap:10px; padding:9px 6px 8px; }
+        .sl-row .name{ font-size:15.5px; }
+        .sl-encore .sl-row{ padding:12px 12px 11px; }
+        .sl-encore .sl-row .name{ font-size:16.5px; }
+      }
+
       /* ---------- 手机端 UI 收整（桌面端不动） ----------
          信息面板默认收成一条只留区排座、点开展开；抬头缩短、标题副标题分行；
          选座位/座位数据并入底部视角控制栏，右上角只留分享座位卡；
-         3D 画面去掉主舞台/延伸台尽头/侧屏标签与距离字（距离进信息面板）。 */
+         3D 标注主舞台/延伸台尽头/侧屏在手机上收成小 pill、不带距离字
+         （距离进信息面板），中央吊屏/对面看台保持原样。 */
       #headerToggle{ display:none; }
       header .event-short{ display:none; }
       header .distance{ display:none; }
@@ -321,7 +473,7 @@
           padding:10px 42px 10px 14px; pointer-events:auto; cursor:pointer;
           -webkit-tap-highlight-color:transparent;
         }
-        body.has-seat header{ max-width:calc(100vw - 134px); }
+        body.has-seat header{ max-width:calc(100vw - 124px); }
         header .event{ font-size:11.5px; letter-spacing:.05em; white-space:nowrap; }
         header .event-full{ display:none; }
         header .event-short{ display:inline; }
@@ -373,8 +525,17 @@
           max-height:calc(100dvh - 292px);
         }
 
-        /* 3D 标注：手机上去掉压在屏幕上的主舞台/延伸台尽头/侧屏标签与距离字 */
-        .lbl-stage, .lbl-thrust, .lbl-screen{ display:none !important; }
+        /* 3D 标注：手机上主舞台/延伸台尽头/侧屏收成小 pill 显示、不带距离字，
+           半透明小字不压画面；中央吊屏/对面看台保持原样 */
+        .lbl-stage .tag, .lbl-thrust .tag, .lbl-screen .tag{
+          padding:2px 7px; border-radius:999px;
+          background:rgba(5,8,14,.62); border-color:rgba(255,255,255,.12);
+          font-size:11px; font-weight:600;
+        }
+        .lbl-stage::after, .lbl-thrust::after, .lbl-screen::after{
+          width:5px; height:5px; margin-top:3px;
+          box-shadow:0 0 0 2px rgba(255,179,64,.2), 0 0 8px rgba(255,179,64,.7);
+        }
         .lbl .dist{ display:none; }
       }
       @media (max-width:360px){
@@ -405,9 +566,19 @@
 
     <div id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
       <div class="card glass">
-        <div class="wevent">王力宏 LEEHOM WANG · TD COLISEUM · 2026年12月9日</div>
+        <div class="wevent" id="welcomeEvent">王力宏 LEEHOM WANG · TD COLISEUM · 2026年12月9日</div>
         <h2 id="welcomeTitle">先选你的座位，再进去看</h2>
         <p class="sub">选好区、排、座位号，视角就会坐到那个位置上——舞台、延伸台和大屏离你多远、要不要转头，一看就知道。之后随时能换个座位比较。</p>
+        <div class="cityrow" role="group" aria-label="选择城市">
+          <button type="button" class="citybtn" id="cityNyBtn" aria-pressed="true">
+            <span class="cname">纽约</span>
+            <span class="cmeta">Barclays Center · 12月12日</span>
+          </button>
+          <button type="button" class="citybtn" id="cityTorontoBtn" aria-pressed="false">
+            <span class="cname">多伦多</span>
+            <span class="cmeta">TD Coliseum · 12月9日 · <span class="ended">已结束</span></span>
+          </button>
+        </div>
         <div class="wfield">
           <label for="wSecSel">区</label>
           <select id="wSecSel" aria-label="选择区"></select>
@@ -440,6 +611,7 @@
     <div class="topbtns">
       <button id="customBtn" aria-expanded="true" aria-controls="custom">选座位</button>
       <button id="infoBtn" aria-expanded="false" aria-controls="info">座位数据</button>
+      <button id="setlistBtn" type="button" aria-haspopup="dialog" aria-controls="setlist">参考歌单</button>
       <button id="shareBtnTop" class="share-open-btn" hidden>分享座位卡</button>
     </div>
 
@@ -476,7 +648,7 @@
       <p class="sub" style="margin:10px 0 0">以下数字由本页 3D 模型按场馆标准布局量得，是模拟估算，不是本场官方数据。</p>
       <ul class="facts" id="facts"></ul>
       <p class="verdict" id="verdict"></p>
-      <p class="basis">
+      <p class="basis" id="basisText">
         模拟依据：TD Coliseum 公开演唱会座位图（末端舞台配置：舞台设在东端；看台排数与
         座位号顺序按公开座位图、自舞台侧一端起数；内场排数与座位数按 Ticketmaster
         本场座位图逐区核实建模：A/C 区各 20 排（1–15 排每排 1–12 号、16–20 排每排
@@ -508,7 +680,7 @@
         <label>排<select id="rowSel" aria-label="选择排"></select></label>
         <label>座位号<select id="seatSel" aria-label="选择座位号"></select></label>
       </div>
-      <p class="sub" style="margin:10px 0 0">视角取所选座位与下一号连座的正中（选到最后一号时取单座）。看台座位号自舞台侧一端起数，内场每区自南端向北递增，包厢 1 号在西端向东递增，与场馆座位图一致。</p>
+      <p class="sub" id="customNote" style="margin:10px 0 0">视角取所选座位与下一号连座的正中（选到最后一号时取单座）。看台座位号自舞台侧一端起数，内场每区自南端向北递增，包厢 1 号在西端向东递增，与场馆座位图一致。</p>
       <button id="shareBtnPanel" class="share-open-btn" hidden>分享座位卡</button>
     </aside>
 
@@ -522,6 +694,82 @@
         <button id="shareCopy" type="button">复制应用链接</button>
         <p id="shareLinkText">wangleehom-i1ke.vercel.app</p>
         <p id="shareStatus" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <div id="setlist" role="dialog" aria-modal="true" aria-labelledby="setlistTitle">
+      <button id="setlistClose" type="button" aria-label="关闭参考歌单">✕</button>
+      <div class="sl-wrap">
+        <div class="sl-hero">
+          <p class="sl-tour">王力宏 LEEHOM WANG · 世界巡回演唱会</p>
+          <h2 class="sl-title" id="setlistTitle">最好的地方<span class="ii">II</span></h2>
+          <p class="sl-en">THE BEST PLACE II</p>
+          <p class="sl-slogan">无论身在何方，我们在哪，就是最好的地方</p>
+        </div>
+
+        <div class="sl-note">
+          <h2>参考歌单 · 多伦多场</h2>
+          <p>这是 <b>12 月 9 日多伦多场（TD Coliseum）</b>的完整歌单，放在这里给 <b>12 月 12 日纽约场（Barclays Center）</b>做参考。纽约场实际歌单可能不同，尤其是<b>点歌和 Encore 每场都会变</b>，现场听到的才是准的。</p>
+        </div>
+
+        <section class="sl-sec" aria-label="主歌单">
+          <div class="sl-sec-head"><h3>主歌单</h3><span class="cnt">01 – 18</span></div>
+          <ol class="sl-list cols">
+            <li class="sl-row"><span class="no">01</span><span class="name">缘分一道桥</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">02</span><span class="name">天地龙鳞</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">03</span><span class="name">心中的日月</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">04</span><span class="name">改变自己</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">05</span><span class="name">大城小爱</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">06</span><span class="name">我们的歌</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">07</span><span class="name">花田错</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">08</span><span class="name">盖世英雄</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">09</span><span class="name">爱的就是你</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">10</span><span class="name">落叶归根</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">11</span><span class="name">Julia</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">12</span><span class="name">你不知道的事</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">13</span><span class="name">心跳</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">14</span><span class="name">Kiss Goodbye</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">15</span><span class="name">不要害怕</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">16</span><span class="name">依然爱你</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">17</span><span class="name">你不在</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">18</span><span class="name">需要人陪</span><span class="dots"></span></li>
+          </ol>
+        </section>
+
+        <section class="sl-sec" aria-label="点歌环节">
+          <div class="sl-sec-head"><h3>点歌环节</h3><span class="cnt">19 – 21</span></div>
+          <ol class="sl-list solo">
+            <li class="sl-row"><span class="no">19</span><span class="name">第一个清晨</span><span class="dots"></span><span class="sl-tag">点歌 1</span></li>
+            <li class="sl-row"><span class="no">20</span><span class="name">Can You Feel My World</span><span class="dots"></span><span class="sl-tag">点歌 2</span></li>
+            <li class="sl-row"><span class="no">21</span><span class="name">一首简单的歌</span><span class="dots"></span><span class="sl-tag">点歌 3</span></li>
+          </ol>
+        </section>
+
+        <section class="sl-sec" aria-label="主歌单后段">
+          <div class="sl-sec-head"><h3>主歌单 · 后段</h3><span class="cnt">22 – 27</span></div>
+          <ol class="sl-list cols">
+            <li class="sl-row"><span class="no">22</span><span class="name">爱错</span><span class="dots"></span><span class="sl-tag">大合唱</span></li>
+            <li class="sl-row"><span class="no">23</span><span class="name">火力全开</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">24</span><span class="name">安全感</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">25</span><span class="name">美</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">26</span><span class="name">Come What May</span><span class="dots"></span></li>
+            <li class="sl-row"><span class="no">27</span><span class="name">唯一</span><span class="dots"></span><span class="sl-tag">主歌单收尾</span></li>
+          </ol>
+        </section>
+
+        <section class="sl-sec sl-encore" aria-label="Encore">
+          <div class="sl-sec-head"><h3>Encore</h3><span class="cnt">28 – 30</span></div>
+          <ol class="sl-list solo">
+            <li class="sl-row"><span class="no">28</span><span class="name">爱的鼓励</span><span class="dots"></span><span class="sl-tag">Encore 1</span></li>
+            <li class="sl-row"><span class="no">29</span><span class="name">爱你就等于爱自己</span><span class="dots"></span><span class="sl-tag">Encore 2</span></li>
+            <li class="sl-row"><span class="no">30</span><span class="name">不可能错过你</span><span class="dots"></span><span class="sl-tag">Encore 3</span></li>
+          </ol>
+        </section>
+
+        <div class="sl-foot">
+          <button id="setlistBack" type="button">回到座位视角</button>
+          <p class="sl-source">歌单来源：小红书 @chlo1pan0821</p>
+        </div>
       </div>
     </div>
 
@@ -539,9 +787,11 @@
         if (el) { el.style.display = 'block'; el.textContent = '页面出错：' + (e.message || e.type); }
       });
     </script>
-    <script src="assets/three.min.js"></script>
+    <script defer src="assets/three.min.js"></script>
     <script>
-(function () {
+/* 3D 场景构建较重：推迟到 DOMContentLoaded 之后，登陆界面先完成加载，
+   再建场景（three.min.js 以 defer 在此之前执行完毕） */
+function initSeatView() {
   'use strict';
 
   /* ================================================================
@@ -641,6 +891,125 @@
     var l2 = Math.hypot(s.tx, s.tz); s.tx /= l2; s.tz /= l2;
   });
   var SEC105 = SECTIONS['105'];
+  var SECTIONS_TORONTO = SECTIONS;
+
+  /* ================================================================
+     纽约站 Barclays Center（2026-12-12）：舞台在场馆西端、延伸台向东
+     伸入内场。3D 场景内部坐标把纽约场馆整体旋转 180° 建模（舞台落在
+     内部 +x 端，与多伦多共用同一套舞台/看台壳体）：真实北侧区落在内部
+     南侧、真实东端区落在内部西端，座位相对舞台的方位与左右关系不变；
+     俯视定位图按真实方位绘制（舞台在左、北向上）。
+     内场 F1–F9 排数/座位数/1 号方向按 Ticketmaster 本场座位图悬停核实
+     （2026-12-10）：西列 F1 16×12（1 号南端）/F2 3×20（1 号北端）/
+     F3 16×12（1 号北端），中列 F4 11×12（1 号南端）/F5 11×20（1 号
+     北端）/F6 11×12（1 号北端，对称推断），东列 F7 10×12（1 号南端，
+     对称推断）/F8 10×20（1 号北端）/F9 10×12（1 号北端，对称推断）；
+     每区第 1 排都在西端贴舞台、排向东递增，旋转后即内部东端起排。
+     F8 东侧 MIX 为调音台、不是座位区。下层看台内圈排数按 SeatGeek/
+     Ticketmaster 实测修正（2026-12-10，最大排可能有 ±1 排误差）：北侧
+     3/4/6/7/8/9/12/13 区 18 排、10 区 17 排；南侧 20/22/23/24/25/26/
+     28/29 区 14 排；东侧 15 区 15 排、17 区 14 排（竖排）；舞台旁 1/31
+     区各仅 3 排 × 约 25 座（竖向排列）。中排座位数为地图点数、锥形/
+     斜向区为近似值。16 区未直接核实（SeatGeek 全灰、0 listings、被
+     16WC/Baseline Club 遮挡），排数按邻区推断 15 排；19 区未直接数到，
+     按南侧统一 14 排推断。外圈 100 区仅 109/110/111/115/117/121/122/
+     124 区有在售票可数、已按 SeatGeek 逐区核实（最高排均为 9 排，中排
+     座位数见下方外圈建模）；其余 16 区无在售票、未逐区核实，保持按
+     场馆座位指南建模的 9 排（见 #info 说明）。 */
+  var SECTIONS_NY = {};
+  function nyFloor(x1, cz, rows, seats, label, tz) {
+    return floorSection(x1, cz, rows, seats, label, { tz: tz });
+  }
+  // 内部南条带 = 真实北条带 F1/F4/F7；内部北条带 = 真实南条带 F3/F6/F9
+  SECTIONS_NY['F1'] = nyFloor(23.5, 9.2, 16, 12, '内场 F1 区', -1);
+  SECTIONS_NY['F4'] = nyFloor(8.8, 9.2, 11, 12, '内场 F4 区', -1);
+  SECTIONS_NY['F7'] = nyFloor(-1.66, 9.2, 10, 12, '内场 F7 区', -1);
+  SECTIONS_NY['F3'] = nyFloor(23.5, -9.2, 16, 12, '内场 F3 区', 1);
+  SECTIONS_NY['F6'] = nyFloor(8.8, -9.2, 11, 12, '内场 F6 区', 1);
+  SECTIONS_NY['F9'] = nyFloor(-1.66, -9.2, 10, 12, '内场 F9 区', 1);
+  // 中央条带 F2/F5/F8（F2 在延伸台尽头以东、仅 3 排，见座位图）
+  SECTIONS_NY['F2'] = nyFloor(12.5, 0, 3, 20, '内场 F2 区', 1);
+  SECTIONS_NY['F5'] = nyFloor(8.84, 0, 11, 20, '内场 F5 区', 1);
+  SECTIONS_NY['F8'] = nyFloor(-1.62, 0, 10, 20, '内场 F8 区', 1);
+  function nyBowl(cx, cz, ox, oz, rowMax, seats, width, opts) {
+    var tx, tz;
+    if (Math.abs(oz) > 0.9) { tx = 1; tz = 0; }        // 南/北长边：1 号在舞台侧一端（内部东端）
+    else if (Math.abs(ox) > 0.9) { tx = 0; tz = 1; }   // 两端区：1 号在南端
+    else { tx = oz; tz = -ox; }                        // 角区：座位号沿看台弧线递增
+    var sec = { cx: cx, cz: cz, ox: ox, oz: oz, tx: tx, tz: tz,
+      rowMin: 1, rowMax: rowMax, seats: seats, width: width };
+    if (opts) for (var k in opts) sec[k] = opts[k];
+    return sec;
+  }
+  /* 下层内圈排数/中排座位数按 SeatGeek/Ticketmaster 实测（2026-12-10，
+     最大排 ±1 排误差；座位数为地图点数、锥形/斜向区为近似值）。width 随
+     座位数按约 0.47 米/座同步（本排座椅与定位图高亮不超出区宽），区中心
+     位置不变。16/19 区为推断，见上方注释。 */
+  // 下层内圈（内部南侧 = 真实北侧 6/7/8/9/10 与西北角 3/4、东北角 12/13）：北侧 18 排，10 区 17 排
+  SECTIONS_NY['13'] = nyBowl(-29, 9.5, -0.85, 0.53, 18, 20, 9.4);
+  SECTIONS_NY['12'] = nyBowl(-23, 12.8, -0.35, 0.94, 18, 18, 8.6);
+  SECTIONS_NY['10'] = nyBowl(-18, FRONT_Z, 0, 1, 17, 14, 6.6);
+  SECTIONS_NY['9'] = nyBowl(-12, FRONT_Z, 0, 1, 18, 18, 8.6);
+  SECTIONS_NY['8'] = nyBowl(-3.5, FRONT_Z, 0, 1, 18, 18, 8.6);
+  SECTIONS_NY['7'] = nyBowl(5, FRONT_Z, 0, 1, 18, 18, 8.6);
+  SECTIONS_NY['6'] = nyBowl(11, FRONT_Z, 0, 1, 18, 12, 5.6);
+  SECTIONS_NY['4'] = nyBowl(16, 12.8, 0.35, 0.94, 18, 12, 5.6); // 三角区
+  SECTIONS_NY['3'] = nyBowl(21, 10.5, 0.7, 0.7, 18, 18, 8.6);
+  // 下层内圈（内部北侧 = 真实南侧 22/23/24/25/26 与东南角 17/19/20、西南角 28/29）：南侧 14 排，19 区按南侧统一推断
+  SECTIONS_NY['17'] = nyBowl(-29, -9.5, -0.85, -0.53, 14, 15, 7.1); // 东侧竖排
+  SECTIONS_NY['19'] = nyBowl(-22, -12.8, -0.35, -0.94, 14, 19, 9); // 未直接数到，14 排为推断
+  SECTIONS_NY['20'] = nyBowl(-16, -FRONT_Z, 0, -1, 14, 18, 8.6);
+  SECTIONS_NY['22'] = nyBowl(-11.5, -FRONT_Z, 0, -1, 14, 18, 8.6);
+  SECTIONS_NY['23'] = nyBowl(-6, -FRONT_Z, 0, -1, 14, 18, 8.6);
+  SECTIONS_NY['24'] = nyBowl(2.5, -FRONT_Z, 0, -1, 14, 20, 9.4);
+  SECTIONS_NY['25'] = nyBowl(11, -FRONT_Z, 0, -1, 14, 18, 8.6);
+  SECTIONS_NY['26'] = nyBowl(16.5, -FRONT_Z, 0, -1, 14, 16, 7.5);
+  SECTIONS_NY['28'] = nyBowl(20.5, -12.8, 0.35, -0.94, 14, 16, 7.5);
+  SECTIONS_NY['29'] = nyBowl(25, -10.5, 0.7, -0.7, 14, 16, 7.5);
+  // 内部西端 = 真实东端 15/16（正对舞台，竖排）：15 区 15 排；16 区未核实（SeatGeek 0 listings），15 排按邻区推断
+  SECTIONS_NY['15'] = nyBowl(-FRONT_X, 3.2, -1, 0, 15, 16, 7.5);
+  SECTIONS_NY['16'] = nyBowl(-FRONT_X, -3.2, -1, 0, 15, 18, 8.6);
+  // 真实西端舞台后方 1/31（内部东端、舞台墙之后，视线被舞台遮挡）：各仅 3 排 × 约 25 座，竖向排列
+  SECTIONS_NY['1'] = nyBowl(40, 6, 1, 0, 3, 25, 11.8, { behindStage: true });
+  SECTIONS_NY['31'] = nyBowl(40, -6, 1, 0, 3, 25, 11.8, { behindStage: true });
+  /* 外圈 100 区：在内圈之后起排（等效排偏移 19）。仅 109/110/111/115/117/
+     121/122/124 区有在售票可数、已按 SeatGeek 数图逐区核实（2026-12-10）：
+     最高排均为 9 排，中排座位数约 109 区 17–18 座（本页按 17 座）、110 区
+     9 座、111 区 14 座、115 区 20 座、117 区 18 座、121 区 17 座、122 区
+     11 座、124 区 18 座，width 随座位数按约 0.47 米/座同步。其余 16 区
+     （102/104/105/106/107/108/112/114/118/120/123/125/126/127/128/129）
+     无在售票、未逐区核实，保持原按场馆座位指南建模的 9 排与座位数。 */
+  var NY_OUTER = { rowOffset: 19 };
+  SECTIONS_NY['114'] = nyBowl(-23, 12.8, -0.35, 0.94, 9, 15, 7, NY_OUTER);
+  SECTIONS_NY['112'] = nyBowl(-17.5, FRONT_Z, 0, 1, 9, 17, 8, NY_OUTER);
+  SECTIONS_NY['111'] = nyBowl(-12, FRONT_Z, 0, 1, 9, 14, 6.6, NY_OUTER);
+  SECTIONS_NY['110'] = nyBowl(-8, FRONT_Z, 0, 1, 9, 9, 4.2, NY_OUTER);
+  SECTIONS_NY['109'] = nyBowl(-4, FRONT_Z, 0, 1, 9, 17, 8, NY_OUTER);
+  SECTIONS_NY['108'] = nyBowl(3, FRONT_Z, 0, 1, 9, 18, 8.6, NY_OUTER);
+  SECTIONS_NY['107'] = nyBowl(10, FRONT_Z, 0, 1, 9, 17, 8, NY_OUTER);
+  SECTIONS_NY['106'] = nyBowl(14.5, FRONT_Z, 0, 1, 9, 7, 3.4, NY_OUTER);
+  SECTIONS_NY['105'] = nyBowl(18.5, FRONT_Z, 0, 1, 9, 15, 7, NY_OUTER);
+  SECTIONS_NY['104'] = nyBowl(23, 12.8, 0.35, 0.94, 9, 15, 7, NY_OUTER);
+  SECTIONS_NY['102'] = nyBowl(27.5, 10.5, 0.7, 0.7, 9, 11, 5, NY_OUTER);
+  SECTIONS_NY['118'] = nyBowl(-23, -12.8, -0.35, -0.94, 9, 15, 7, NY_OUTER);
+  SECTIONS_NY['120'] = nyBowl(-17.5, -FRONT_Z, 0, -1, 9, 17, 8, NY_OUTER);
+  SECTIONS_NY['121'] = nyBowl(-12, -FRONT_Z, 0, -1, 9, 17, 8, NY_OUTER);
+  SECTIONS_NY['122'] = nyBowl(-8, -FRONT_Z, 0, -1, 9, 11, 5.2, NY_OUTER);
+  SECTIONS_NY['123'] = nyBowl(-4, -FRONT_Z, 0, -1, 9, 17, 8, NY_OUTER);
+  SECTIONS_NY['124'] = nyBowl(3, -FRONT_Z, 0, -1, 9, 18, 8.6, NY_OUTER);
+  SECTIONS_NY['125'] = nyBowl(10, -FRONT_Z, 0, -1, 9, 17, 8, NY_OUTER);
+  SECTIONS_NY['126'] = nyBowl(14.5, -FRONT_Z, 0, -1, 9, 7, 3.4, NY_OUTER);
+  SECTIONS_NY['127'] = nyBowl(18, -FRONT_Z, 0, -1, 9, 13, 6, NY_OUTER);
+  SECTIONS_NY['128'] = nyBowl(22.5, -12.8, 0.35, -0.94, 9, 15, 7, NY_OUTER);
+  SECTIONS_NY['129'] = nyBowl(27, -10.5, 0.7, -0.7, 9, 11, 5, NY_OUTER);
+  SECTIONS_NY['115'] = nyBowl(-FRONT_X, 4, -1, 0, 9, 20, 9.4, NY_OUTER);
+  SECTIONS_NY['117'] = nyBowl(-FRONT_X, -4, -1, 0, 9, 18, 8.6, NY_OUTER);
+  Object.keys(SECTIONS_NY).forEach(function (k) {
+    var s2 = SECTIONS_NY[k];
+    var l1 = Math.hypot(s2.ox, s2.oz); s2.ox /= l1; s2.oz /= l1;
+    var l2 = Math.hypot(s2.tx, s2.tz); s2.tx /= l2; s2.tz /= l2;
+  });
+  var CITY = 'ny'; // 默认纽约站（多伦多站已结束，登陆界面可切换）
   var state = { sec: null, row: null, seat: null }; // 不预设座位：等用户自己选好区/排/座位号，相机才坐过去
   function hasSeat() { return !!(state.sec && state.row && state.seat); }
   /* 某一排实际存在的座位号范围：内场 A/C 东侧排只有 1–12 号，G/J 的 14 排是楔形
@@ -656,7 +1025,7 @@
   }
   function seatPosFor(sec, row, seatNum) { // seatNum 可传 x.5 表示连座中点
     var tread = sec.tread || TREAD, pitch = sec.pitch || PITCH;
-    var d = (row - 1) * tread + 0.38;
+    var d = (row - 1 + (sec.rowOffset || 0)) * tread + 0.38; // 外圈看台在内圈之后起排，rowOffset 为等效排偏移
     var off;
     if (sec.span != null) { // 包厢：自 1 号起沿递增方向量 u，首末座对称落在矩形内；过道空隙在 aisleAfter 号之后渐入，连座中点跨过道时落在过道正中
       var t = seatNum - 1;
@@ -672,7 +1041,7 @@
     } else {
       off = ((sec.seats - 1) / 2 - (seatNum - 0.5)) * pitch;
     }
-    return { x: sec.cx + sec.ox * d + sec.tx * off, z: sec.cz + sec.oz * d + sec.tz * off, platformY: sec.flat ? (sec.baseY || 0) : rowH(row) };
+    return { x: sec.cx + sec.ox * d + sec.tx * off, z: sec.cz + sec.oz * d + sec.tz * off, platformY: sec.flat ? (sec.baseY || 0) : rowH(row + (sec.rowOffset || 0)) };
   }
   function currentSeatPos() {
     var sec = SECTIONS[state.sec];
@@ -774,9 +1143,11 @@
       sec.flat
         ? ['你的高度', '内场地面层 · 座椅就摆在场馆地面上']
         : ['你的高度', '第 ' + state.row + ' 排 · 高出内场地面约 <em>' + SEAT.platformY.toFixed(1) + '</em> 米'],
-      sec.flat
-        ? ['遮挡', '前方是内场其他排座椅 · 前排观众<em>可能挡住</em>部分视线']
-        : ['遮挡', '模拟布局下<em>无</em> · 前方为内场座椅区']
+      sec.behindStage
+        ? ['遮挡', '在舞台后方 · 主舞台与大屏<em>被舞台墙挡住</em>']
+        : sec.flat
+          ? ['遮挡', '前方是内场其他排座椅 · 前排观众<em>可能挡住</em>部分视线']
+          : ['遮挡', '模拟布局下<em>无</em> · 前方为内场座椅区']
     ];
     document.getElementById('facts').innerHTML = facts.map(function (f) {
       return '<li><span class="k">' + f[0] + '</span><span class="v">' + f[1] + '</span></li>';
@@ -787,7 +1158,11 @@
     var thrustPhrase = Math.abs(m.relThrust) <= 10
       ? '、几乎正对着你'
       : '、在正前方偏' + (m.relThrust > 0 ? '右' : '左') + '约 ' + Math.round(Math.abs(m.relThrust)) + '°';
-    if (sec.flat) {
+    if (sec.behindStage) {
+      document.getElementById('verdict').innerHTML =
+        '这个区在舞台后方（西端）：主舞台、大屏和歌手都被舞台墙挡住，坐在这里基本看不到正面演出，只能听个响、看侧屏和全场灯光。' +
+        '如果票面是这个区，建议先确认是不是舞台后方票，再决定要不要换位置。';
+    } else if (sec.flat) {
       document.getElementById('verdict').innerHTML =
         '按场馆标准末端舞台布局模拟，你坐在内场地面层，' + stagePhrase + '。舞台台面高约 1.6 米，坐着看基本平视；延伸台伸到内场中段，尽头离你约 <b>' +
         Math.round(m.dThrust) + ' 米</b>' + thrustPhrase + '——歌手走到延伸台时非常近。内场没有站立区，观众都坐在座椅上，前排观众坐着时一般不挡；较近一侧的大屏离你约 ' +
@@ -808,31 +1183,38 @@
   /* ---------------- 俯视定位图（与场景同一套坐标，随座位重绘） ---------------- */
   function drawLocator() {
     var S = 2, OX = 104, OY = 72; // px = (wx*S + OX), py = (OY - wz*S)（北向上）
-    function px(x) { return (x * S + OX).toFixed(1); }
-    function py(z) { return (OY - z * S).toFixed(1); }
-    function rect(x0, z0, x1, z1, fill, op, extra) {
-      return '<rect x="' + px(x0) + '" y="' + py(z1) + '" width="' + ((x1 - x0) * S).toFixed(1) +
-        '" height="' + ((z1 - z0) * S).toFixed(1) + '" rx="2" fill="' + fill + '" opacity="' + op + '"' + (extra || '') + '/>';
+    // 纽约内部坐标为真实场馆旋转 180°，定位图翻回真实方位：舞台在左（西）、北向上
+    function px(x) { return (((CITY === 'ny' ? -x : x)) * S + OX).toFixed(1); }
+    function py(z) { return (OY - (CITY === 'ny' ? -z : z) * S).toFixed(1); }
+    function rect(x0, z0, x1, z1, fill, op, extra, rx) {
+      var xa = parseFloat(px(x0)), xb = parseFloat(px(x1));
+      var ya = parseFloat(py(z0)), yb = parseFloat(py(z1));
+      return '<rect x="' + Math.min(xa, xb).toFixed(1) + '" y="' + Math.min(ya, yb).toFixed(1) +
+        '" width="' + Math.abs(xb - xa).toFixed(1) + '" height="' + Math.abs(yb - ya).toFixed(1) +
+        '" rx="' + (rx || 2) + '" fill="' + fill + '" opacity="' + op + '"' + (extra || '') + '/>';
     }
     var g = '';
     // 看台外圈
-    g += '<rect x="' + px(-50) + '" y="' + py(34) + '" width="200" height="136" rx="16" fill="#101827"/>';
-    g += '<rect x="' + px(-46) + '" y="' + py(30.5) + '" width="184" height="122" rx="13" fill="#0b1120"/>';
+    g += rect(-50, -34, 50, 34, '#101827', 1, '', 16);
+    g += rect(-46, -30.5, 46, 30.5, '#0b1120', 1, '', 13);
     // 内场地面
     g += rect(-RINK.hx, -RINK.hz, RINK.hx, RINK.hz, '#182236', 1);
     // 内场座椅块：直接按各区自己的矩形画（排数/座位数已按 Ticketmaster 实测重算，
     // 与座位点、3D 座椅同一套定义；西中为 MIX 不设座）
     var fb = '#22314f';
-    ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'J'].forEach(function (k) {
-      var fr = SECTIONS[k].rect;
+    var floorKeys = CITY === 'ny' ? ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9']
+                                  : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'J'];
+    var floorSecs = CITY === 'ny' ? SECTIONS_NY : SECTIONS_TORONTO;
+    floorKeys.forEach(function (k) {
+      var fr = floorSecs[k].rect;
       g += rect(fr[0], fr[1], fr[2], fr[3], fb, 1);
     });
     // 西中 MIX 调音区（G/J 之间、E 区以西的空地）
     g += rect(-23, -3.2, -15, 3.2, '#3a3f52', 1);
     g += '<text x="' + px(-19) + '" y="' + (py(0) + 2) + '" fill="#9aa6c4" font-size="6" text-anchor="middle">MIX</text>';
     // 北侧内场包厢 115A/116A/117A：按各区自己的矩形画（三区均为 Row A–D，进深一致；座位点由 seatPosFor 给出，1 号在西端）
-    ['115A', '116A', '117A'].forEach(function (k) {
-      var sr = SECTIONS[k].rect;
+    if (CITY !== 'ny') ['115A', '116A', '117A'].forEach(function (k) {
+      var sr = SECTIONS_TORONTO[k].rect;
       g += rect(sr[0], sr[1], sr[2], sr[3], '#2c4a7c', 0.9);
     });
     // 延伸台 + 主舞台
@@ -848,16 +1230,18 @@
     }
     var sec = SECTIONS[state.sec];
     var depth = (sec.rowMax - sec.rowMin + 1) * TREAD; // 实际排数对应的进深
-    var frontOff = (sec.rowMin - 1) * TREAD;           // 首排非第1排的区，前沿要再向外移 frontOff
+    var frontOff = (sec.rowMin - 1 + (sec.rowOffset || 0)) * TREAD; // 首排非第1排/外圈区，前沿要再向外移 frontOff
     if (sec.rect) { // 内场块与包厢：按块面直接画高亮
       g += rect(sec.rect[0], sec.rect[1], sec.rect[2], sec.rect[3], '#ff4d7e', 0.85);
     } else if (Math.abs(sec.oz) > 0.9) { // 南/北长边
-      var zA = sec.oz > 0 ? FRONT_Z + frontOff : -(FRONT_Z + frontOff + depth);
-      var zB = sec.oz > 0 ? FRONT_Z + frontOff + depth : -(FRONT_Z + frontOff);
+      var zA = sec.cz + sec.oz * frontOff;
+      var zB = sec.cz + sec.oz * (frontOff + depth);
       g += rect(sec.cx - sec.width / 2, zA, sec.cx + sec.width / 2, zB, '#ff4d7e', 0.85);
-    } else if (Math.abs(sec.oz) < 0.1) { // 西端
-      g += rect(-(FRONT_X + frontOff + depth), sec.cz - sec.width / 2, -(FRONT_X + frontOff), sec.cz + sec.width / 2, '#ff4d7e', 0.85);
-    } else { // 西南/西北角区（近似框）
+    } else if (Math.abs(sec.oz) < 0.1) { // 两端区（西端/舞台后方东端）
+      var xA = sec.cx + sec.ox * frontOff;
+      var xB = sec.cx + sec.ox * (frontOff + depth);
+      g += rect(xA, sec.cz - sec.width / 2, xB, sec.cz + sec.width / 2, '#ff4d7e', 0.85);
+    } else { // 角区（近似框）
       var ccx = sec.cx + sec.ox * (frontOff + depth / 2), ccz = sec.cz + sec.oz * (frontOff + depth / 2);
       g += rect(ccx - depth / 2, ccz - sec.width / 2, ccx + depth / 2, ccz + sec.width / 2, '#ff4d7e', 0.85);
     }
@@ -962,14 +1346,23 @@
   }
   var bowlMat = mat(0x322c34, 0.95);
   var bowlMat2 = mat(0x292430, 0.95);
-  function bowlSection(cx, cz, ox, oz, startRow, count, width, material) {
+  function bowlSection(cx, cz, ox, oz, startRow, count, width, material, parent) {
     var len = Math.sqrt(ox * ox + oz * oz); ox /= len; oz /= len;
     var mesh = new THREE.Mesh(stepsGeometry(startRow, count, width), material || bowlMat);
     var d0 = (startRow - 1) * TREAD; // stepsGeometry 以本区首排为原点，网格需沿朝外方向补回该偏移，否则首排非第1排的看台会整体压向场内
     mesh.position.set(cx + ox * d0, 0, cz + oz * d0);
     mesh.rotation.y = Math.atan2(-oz, ox);
-    scene.add(mesh); return mesh;
+    (parent || scene).add(mesh); return mesh;
   }
+  /* 纽约专属台阶：内部北侧前排（多伦多该处是包厢空档）、东侧两角与舞台后方
+     1/31 区台阶；只在纽约站显示，多伦多站画面不变 */
+  var nyBowlGroup = new THREE.Group(); scene.add(nyBowlGroup);
+  [-19, -9.5, 0, 9.5, 19].forEach(function (bx, bi) {
+    bowlSection(bx, -FRONT_Z, 0, -1, 1, 9, 9.4, bi % 2 ? bowlMat : bowlMat2, nyBowlGroup);
+  });
+  bowlSection(24, 11, 0.7, 0.7, 1, 20, 10, bowlMat2, nyBowlGroup);   // 内部东南角（真实西北角 3/4/102 一带）
+  bowlSection(24, -11, 0.7, -0.7, 1, 20, 10, bowlMat, nyBowlGroup);  // 内部东北角（真实西南角 28/29/129 一带）
+  bowlSection(38, 0, 1, 0, 1, 20, 17, bowlMat2, nyBowlGroup);        // 舞台后方 1/31 区（真实西端）
   // 南侧（z+）：109…104 自西向东
   bowlSection(-21, FRONT_Z, 0, 1, 1, 25, 8.6);
   bowlSection(-12.7, FRONT_Z, 0, 1, 1, 21, 8.6, bowlMat2);
@@ -1004,8 +1397,8 @@
   upperBand(0, 33.5, 0, 1, 62);
   upperBand(0, -33.5, 0, -1, 62);
   upperBand(-43, 0, -1, 0, 30);
-  // 东端舞台后：黑色幕墙（末端舞台配置，后方座位关闭）
-  box(3, 26, 34, mat(0x05060a, 1), 41.5, 12, 0);
+  // 东端舞台后：黑色幕墙（多伦多末端舞台配置，后方座位关闭；纽约站该处是 1/31 区台阶，幕墙隐藏）
+  var curtainMesh = box(3, 26, 34, mat(0x05060a, 1), 41.5, 12, 0);
   // 屋顶与外墙兜底
   var ceil = new THREE.Mesh(new THREE.PlaneGeometry(170, 120), mat(0x05070d, 1));
   ceil.rotation.x = Math.PI / 2; ceil.position.y = 27; scene.add(ceil);
@@ -1015,12 +1408,16 @@
   /* ---------- 座椅 + 观众（InstancedMesh） ---------- */
   var dummy = new THREE.Object3D();
   var seatGeo = new THREE.BoxGeometry(0.46, 0.52, 0.1);
-  var headGeo = new THREE.SphereGeometry(0.104, 18, 13); // 头再小一号（直径 0.24→0.21），分段仍够细，轮廓圆滑
+  var headGeo = new THREE.SphereGeometry(0.104, 16, 12); // 头再小一号（直径 0.24→0.21），分段仍够细，轮廓圆滑
+  /* 发盖：比头略大的球冠，罩住头顶、后脑和两侧——从背后看观众，看到的主要是头发而不是光头；
+     实例化时朝向舞台并向后倾，前额发际线高、后脑盖到脖子。近处前排的人头不再是光秃秃的棕色大球 */
+  var hairCapGeo = new THREE.SphereGeometry(0.111, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.56);
   /* 细 3D 观众（撤掉剪影版）：头是暖肤色、身体是各人不同的暖色衣服，头/身/手臂颜色彼此分得开，
      是看得清细节的真人感；整体亮度和暖度提上来，不再是阴森的深灰蓝暗影，
      但饱和度压住、亮度只到中档，舞台的屏幕和灯光仍是全场最亮的焦点 */
   var crowdPalette = [0x8a5643, 0x6d7a58, 0x7d6547, 0x96644a, 0x606a86, 0x87505a, 0x5d7268, 0xa3805c, 0x6e5844, 0x8d7183, 0x5c6d7c, 0x93744f].map(function (c) { return new THREE.Color(c); }); // 衣服：陶土、橄榄、卡其、酒红、驼色等暖色为主，混少量低饱和蓝灰
-  var hairPalette = [0xd9b08c, 0xc89878, 0xb0805c, 0xe2c09c, 0xa87652, 0xcaa27e].map(function (c) { return new THREE.Color(c); }); // 头：深浅不同的暖肤色（变量名沿用旧代码，实际存的是肤色）
+  var hairPalette = [0xc79e78, 0xb3855f, 0x9c6f4e, 0xcca982, 0x96684a, 0xb8906a].map(function (c) { return new THREE.Color(c); }); // 头：深浅不同的暖肤色（变量名沿用旧代码，实际存的是肤色）；整体压暗一档，近处人头不扎眼，露出的主要是脖子和耳朵
+  var hairCapPalette = [0x191310, 0x191310, 0x211812, 0x211812, 0x2b1e14, 0x2b1e14, 0x38271a, 0x453322, 0x5a4632, 0x14100d, 0x77685a, 0x8f7d68].map(function (c) { return new THREE.Color(c); }); // 头发：以黑和深棕为主，混少量浅棕和灰发
   function fillCrowd(list, seats, heads, headProb) {
     list.forEach(function (p) {
       seats.push(p);
@@ -1048,14 +1445,14 @@
   detailedSection(SEC105.cx, FRONT_Z, 0, 1, rows105, null, SEC105.width); // 不预设座位：相机位置上的座椅由 refreshCrowd 在选座后动态隐藏
   var rowsNear = []; for (var rn = 1; rn <= 19; rn++) rowsNear.push(rn);
   var rows106 = []; for (var r6 = 3; r6 <= 21; r6++) rows106.push(r6);
-  detailedSection(3.9, FRONT_Z, 0, 1, rows106, null, SECTIONS['106'].width);   // 106 自第3排起，前两排不存在，不能生成悬空座椅
-  detailedSection(20.5, FRONT_Z, 0.06, 1, rowsNear, null, SECTIONS['104'].width); // 104
+  detailedSection(3.9, FRONT_Z, 0, 1, rows106, null, SECTIONS_TORONTO['106'].width);   // 106 自第3排起，前两排不存在，不能生成悬空座椅
+  detailedSection(20.5, FRONT_Z, 0.06, 1, rowsNear, null, SECTIONS_TORONTO['104'].width); // 104
   // 西端 110–113 前 12 排同样逐排逐座：坐在西端看舞台时，相机前方的排不再是空台阶
   var rowsWest = []; for (var rw = 1; rw <= 12; rw++) rowsWest.push(rw);
-  detailedSection(-30.6, 8.6, -0.92, 0.39, rowsWest, null, SECTIONS['110'].width);   // 110
-  detailedSection(-FRONT_X, 3.0, -1, 0, rowsWest, null, SECTIONS['111'].width);       // 111
-  detailedSection(-FRONT_X, -3.0, -1, 0, rowsWest, null, SECTIONS['112'].width);      // 112
-  detailedSection(-30.6, -8.6, -0.92, -0.39, rowsWest, null, SECTIONS['113'].width);  // 113
+  detailedSection(-30.6, 8.6, -0.92, 0.39, rowsWest, null, SECTIONS_TORONTO['110'].width);   // 110
+  detailedSection(-FRONT_X, 3.0, -1, 0, rowsWest, null, SECTIONS_TORONTO['111'].width);       // 111
+  detailedSection(-FRONT_X, -3.0, -1, 0, rowsWest, null, SECTIONS_TORONTO['112'].width);      // 112
+  detailedSection(-30.6, -8.6, -0.92, -0.39, rowsWest, null, SECTIONS_TORONTO['113'].width);  // 113
   // 其余下层看台：抽样观众点（远处氛围）
   function sparseCrowd(cx, cz, ox, oz, startRow, count, width, total) {
     var len = Math.sqrt(ox * ox + oz * oz); ox /= len; oz /= len;
@@ -1092,17 +1489,33 @@
   }
   // 内场座椅 + 观众
   var chairGeo = new THREE.BoxGeometry(0.44, 0.5, 0.09);
-  var chairPts = [];
+  var chairPts = [];        // 多伦多内场椅子
+  var nyChairPts = [];      // 纽约内场椅子
+  var torontoFloorHeadPts = [];
+  var nyFloorHeadPts = [];
+  var torontoFloorGroup = new THREE.Group(); scene.add(torontoFloorGroup);
+  var nyFloorGroup = new THREE.Group(); scene.add(nyFloorGroup);
   /* 内场座椅逐排逐座按区定义生成（与选座下拉同一套排数/座号范围）：
      A/C 东侧排只有 12 座、G/J 14 排楔形缺座，3D 里同样缺，不再按矩形网格铺满。 */
   function floorBlock(secKey) {
-    var sec = SECTIONS[secKey];
+    var sec = SECTIONS_TORONTO[secKey];
     for (var r = sec.rowMin; r <= sec.rowMax; r++) {
       var range = seatRangeFor(sec, r);
       for (var n = range.min; n <= range.max; n++) {
         var p = seatPosFor(sec, r, n);
         chairPts.push({ x: p.x + (Math.random() - 0.5) * 0.05, y: 0.42, z: p.z });
-        if (Math.random() < 0.8) headPts.push({ x: p.x, y: 1.06, z: p.z + 0.04 });
+        if (Math.random() < 0.8) torontoFloorHeadPts.push({ x: p.x, y: 1.06, z: p.z + 0.04 });
+      }
+    }
+  }
+  function nyFloorBlock(secKey) { // 纽约内场 F1–F9：逐排逐座按实测排数/座位数生成
+    var sec = SECTIONS_NY[secKey];
+    for (var r = sec.rowMin; r <= sec.rowMax; r++) {
+      var range = seatRangeFor(sec, r);
+      for (var n = range.min; n <= range.max; n++) {
+        var p = seatPosFor(sec, r, n);
+        nyChairPts.push({ x: p.x + (Math.random() - 0.5) * 0.05, y: 0.42, z: p.z });
+        if (Math.random() < 0.8) nyFloorHeadPts.push({ x: p.x, y: 1.06, z: p.z + 0.04 });
       }
     }
   }
@@ -1115,6 +1528,18 @@
   box(16, 0.02, 0.12, aisleTape, -16, 0.06, -4.1);           // 中央过道北边线
   // 内场 8 区：东 A/B/C、中 D/E/F、西 G/J（西中为 MIX 调音区，不设座）
   ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'J'].forEach(floorBlock);
+  ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9'].forEach(nyFloorBlock);
+  /* 纽约看台补观众：内部北侧前排（多伦多包厢空档处）与舞台后方 1/31 区，
+     共用人群在这些位置没有座位点，只在纽约站显示 */
+  var nyBowlHeadPts = [];
+  for (var nb = 0; nb < 380; nb++) {
+    var nr = 1 + Math.floor(Math.random() * 9);
+    nyBowlHeadPts.push({ x: (Math.random() - 0.5) * 47, y: rowH(nr) + 0.92, z: -(FRONT_Z + (nr - 1) * TREAD + 0.42) });
+  }
+  for (var eb = 0; eb < 130; eb++) {
+    var er = 1 + Math.floor(Math.random() * 20);
+    nyBowlHeadPts.push({ x: 38 + (er - 1) * TREAD + 0.42, y: rowH(er) + 0.92, z: (Math.random() - 0.5) * 15 });
+  }
   /* 西中 MIX 调音区：G/J 之间、E 区以西的空地中央——围栏圈出的平台 + 调音台/灯光台，
      按座位图上中央留空的位置建，尺寸为模拟估算 */
   (function mixArea() {
@@ -1151,91 +1576,119 @@
     seatMesh.setMatrixAt(i, dummy.matrix);
   });
   scene.add(seatMesh);
-  var chairMesh = new THREE.InstancedMesh(chairGeo, mat(0x332e3a, 0.95), chairPts.length);
-  chairPts.forEach(function (p, i) {
-    dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, Math.PI / 2, 0); dummy.updateMatrix();
-    chairMesh.setMatrixAt(i, dummy.matrix);
-  });
-  scene.add(chairMesh);
-  var headMesh = new THREE.InstancedMesh(headGeo, new THREE.MeshStandardMaterial({ roughness: 1 }), headPts.length);
-  var headScales = [];
-  headPts.forEach(function (p, i) {
-    var s = 0.88 + Math.random() * 0.16;
-    headScales.push(s);
-    dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(s, s * 1.12, s); dummy.updateMatrix();
-    headMesh.setMatrixAt(i, dummy.matrix);
-    headMesh.setColorAt(i, hairPalette[i % hairPalette.length]);
-  });
-  dummy.scale.set(1, 1, 1);
-  scene.add(headMesh);
-
-  /* ---------- 观众细节：身体（衣服颜色）+ 举起的手臂 + 手机灯，与 headPts 一一对应 ---------- */
+  function makeChairMesh(pts, parent) {
+    var mesh = new THREE.InstancedMesh(chairGeo, mat(0x332e3a, 0.95), pts.length);
+    pts.forEach(function (p, i) {
+      dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, Math.PI / 2, 0); dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    parent.add(mesh); return mesh;
+  }
+  var chairMesh = makeChairMesh(chairPts, torontoFloorGroup);
+  var nyChairMesh = makeChairMesh(nyChairPts, nyFloorGroup);
+  /* 观众分三组建模：看台/上层/MIX 共用一组（两城相同），内场观众按城市各一组，
+     切换城市时整组显隐，内场人头始终坐在本城座椅上 */
   var bodyGeo = new THREE.CapsuleGeometry(0.128, 0.22, 6, 16); // 身体跟着头一起再小一号（总高约 0.48，比上一版再收约 16%）：圆头胶囊没有硬边，衣服颜色与肤色头分得开，是细 3D 人形不是剪影
-  var bodyMesh = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ roughness: 1 }), headPts.length);
-  var bodyInfo = [];
-  headPts.forEach(function (p, i) {
-    var stand = !!p.st;
-    var cy = stand ? p.y - 0.68 : p.y - 0.36;   // 偏移随缩小后的身高同步收，身体上沿贴住头下沿不脱节
-    var sy = stand ? 2.4 : 1;
-    bodyInfo.push({ x: p.x, y: cy, z: p.z, sy: sy });
-    dummy.position.set(p.x, cy, p.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, sy, 1); dummy.updateMatrix();
-    bodyMesh.setMatrixAt(i, dummy.matrix);
-    bodyMesh.setColorAt(i, crowdPalette[(i * 7 + 3) % crowdPalette.length]);
-  });
-  dummy.scale.set(1, 1, 1);
-  scene.add(bodyMesh);
-
   var armGeo = new THREE.CylinderGeometry(0.015, 0.018, 0.30, 10); // 举起的手臂改小很多：半径约减半、长度 0.56→0.30，不再粗大出戏；分段加密，轮廓更顺
   armGeo.translate(0, 0.15, 0); armGeo.rotateX(Math.PI / 2); // 臂沿 +Z 伸出，lookAt 指向举手方向
-  var armData = [];
-  headPts.forEach(function (p, i) {
-    var r = Math.random();
-    if (r >= 0.08) return; // 举手约 8%：恢复正常演唱会人群的动作量，有生气但不闹
-    var fx = PERFORMER.x - p.x, fz = PERFORMER.z - p.z;
-    var fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
-    var qx = -fz, qz = fx; // 垂直于朝向舞台方向的肩宽方向
-    var shy = p.y - (p.st ? 0.24 : 0.18);
-    function pushArm(side) {
-      armData.push({ head: i,
-        x: p.x + qx * 0.14 * side, y: shy, z: p.z + qz * 0.14 * side,
-        tx: p.x + qx * 0.14 * side + fx * 0.20, ty: shy + 0.55, tz: p.z + qz * 0.14 * side + fz * 0.20 });
-    }
-    if (r < 0.012) { pushArm(1); pushArm(-1); }
-    else pushArm(Math.random() < 0.5 ? 1 : -1);
-  });
-  var armMesh = new THREE.InstancedMesh(armGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), Math.max(armData.length, 1)); // 基色白色：手臂直接呈现各自的衣服颜色（袖子），不再被灰色材质压暗
-  function setArmInstance(j, hide) {
-    var a = armData[j]; if (!a) return;
+  var phoneGeo = new THREE.PlaneGeometry(0.06, 0.038); // 发光小屏改小很多（原 0.115×0.07），不再像大号应援棒
+  function makeCrowd(list, parent) {
+    var set = { list: list, headScales: [], bodyInfo: [], armData: [], phoneData: [] };
+    set.headMesh = new THREE.InstancedMesh(headGeo, new THREE.MeshStandardMaterial({ roughness: 1 }), list.length);
+    list.forEach(function (p, i) {
+      var sc = 0.88 + Math.random() * 0.16;
+      set.headScales.push(sc);
+      dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(sc, sc * 1.12, sc); dummy.updateMatrix();
+      set.headMesh.setMatrixAt(i, dummy.matrix);
+      set.headMesh.setColorAt(i, hairPalette[i % hairPalette.length]);
+    });
+    dummy.scale.set(1, 1, 1);
+    parent.add(set.headMesh);
+    /* 发盖与头同位置同缩放，朝向舞台、向后倾 0.38 弧度：前额露出、后脑盖满。
+       朝向角存进 set.hairYaw，换座隐藏时 refreshCrowd 按同一角度重建矩阵 */
+    set.hairYaw = [];
+    set.hairMesh = new THREE.InstancedMesh(hairCapGeo, new THREE.MeshStandardMaterial({ roughness: 0.82 }), list.length);
+    dummy.rotation.order = 'YXZ';
+    list.forEach(function (p, i) {
+      var yaw = Math.atan2(PERFORMER.x - p.x, PERFORMER.z - p.z);
+      set.hairYaw.push(yaw);
+      var sc = set.headScales[i];
+      dummy.position.set(p.x, p.y + 0.004, p.z); dummy.rotation.set(-0.38, yaw, 0); dummy.scale.set(sc, sc * 1.12, sc); dummy.updateMatrix();
+      set.hairMesh.setMatrixAt(i, dummy.matrix);
+      set.hairMesh.setColorAt(i, hairCapPalette[(i * 5 + 1) % hairCapPalette.length]);
+    });
+    dummy.rotation.order = 'XYZ';
+    dummy.scale.set(1, 1, 1);
+    parent.add(set.hairMesh);
+    set.bodyMesh = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ roughness: 1 }), list.length);
+    list.forEach(function (p, i) {
+      var stand = !!p.st;
+      var cy = stand ? p.y - 0.68 : p.y - 0.36;   // 偏移随缩小后的身高同步收，身体上沿贴住头下沿不脱节
+      var sy = stand ? 2.4 : 1;
+      set.bodyInfo.push({ x: p.x, y: cy, z: p.z, sy: sy });
+      dummy.position.set(p.x, cy, p.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, sy, 1); dummy.updateMatrix();
+      set.bodyMesh.setMatrixAt(i, dummy.matrix);
+      set.bodyMesh.setColorAt(i, crowdPalette[(i * 7 + 3) % crowdPalette.length]);
+    });
+    dummy.scale.set(1, 1, 1);
+    parent.add(set.bodyMesh);
+    list.forEach(function (p, i) {
+      var r = Math.random();
+      if (r >= 0.08) return; // 举手约 8%：恢复正常演唱会人群的动作量，有生气但不闹
+      var fx = PERFORMER.x - p.x, fz = PERFORMER.z - p.z;
+      var fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+      var qx = -fz, qz = fx; // 垂直于朝向舞台方向的肩宽方向
+      var shy = p.y - (p.st ? 0.24 : 0.18);
+      function pushArm(side) {
+        set.armData.push({ head: i,
+          x: p.x + qx * 0.14 * side, y: shy, z: p.z + qz * 0.14 * side,
+          tx: p.x + qx * 0.14 * side + fx * 0.20, ty: shy + 0.55, tz: p.z + qz * 0.14 * side + fz * 0.20 });
+      }
+      if (r < 0.012) { pushArm(1); pushArm(-1); }
+      else pushArm(Math.random() < 0.5 ? 1 : -1);
+    });
+    set.armMesh = new THREE.InstancedMesh(armGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), Math.max(set.armData.length, 1)); // 基色白色：手臂直接呈现各自的衣服颜色（袖子），不再被灰色材质压暗
+    set.armData.forEach(function (a, j) {
+      setArmInstance(set, j, false);
+      set.armMesh.setColorAt(j, crowdPalette[(a.head * 7 + 3) % crowdPalette.length]);
+    });
+    dummy.scale.set(1, 1, 1);
+    parent.add(set.armMesh);
+    list.forEach(function (p, i) {
+      if (Math.random() >= 0.015) return; // 举手机约 1.5%：正常演唱会的零星亮屏
+      var fx = PERFORMER.x - p.x, fz = PERFORMER.z - p.z;
+      var fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+      set.phoneData.push({ head: i, x: p.x + fx * 0.26, y: p.y + 0.22, z: p.z + fz * 0.26, hx: p.x, hy: p.y + 0.08, hz: p.z });
+    });
+    set.phoneMesh = new THREE.InstancedMesh(phoneGeo,
+      new THREE.MeshBasicMaterial({ color: 0xffe2b0, side: THREE.DoubleSide, transparent: true, opacity: 0.5 }), // 暖白色屏幕光，尺寸仍小，不抢眼
+      Math.max(set.phoneData.length, 1));
+    set.phoneData.forEach(function (a, j) { setPhoneInstance(set, j, false); });
+    dummy.scale.set(1, 1, 1);
+    parent.add(set.phoneMesh);
+    return set;
+  }
+  function setArmInstance(set, j, hide) {
+    var a = set.armData[j]; if (!a) return;
     dummy.position.set(a.x, a.y, a.z);
     dummy.lookAt(a.tx, a.ty, a.tz);
-    var s = hide ? 0 : 1; dummy.scale.set(s, s, s); dummy.updateMatrix();
-    armMesh.setMatrixAt(j, dummy.matrix);
+    var sc = hide ? 0 : 1; dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
+    set.armMesh.setMatrixAt(j, dummy.matrix);
   }
-  armData.forEach(function (a, j) { setArmInstance(j, false); armMesh.setColorAt(j, crowdPalette[(a.head * 7 + 3) % crowdPalette.length]); });
-  dummy.scale.set(1, 1, 1);
-  scene.add(armMesh);
-
-  var phoneGeo = new THREE.PlaneGeometry(0.06, 0.038); // 发光小屏改小很多（原 0.115×0.07），不再像大号应援棒
-  var phoneData = [];
-  headPts.forEach(function (p, i) {
-    if (Math.random() >= 0.015) return; // 举手机约 1.5%：正常演唱会的零星亮屏
-    var fx = PERFORMER.x - p.x, fz = PERFORMER.z - p.z;
-    var fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
-    phoneData.push({ head: i, x: p.x + fx * 0.26, y: p.y + 0.22, z: p.z + fz * 0.26, hx: p.x, hy: p.y + 0.08, hz: p.z });
-  });
-  var phoneMesh = new THREE.InstancedMesh(phoneGeo,
-    new THREE.MeshBasicMaterial({ color: 0xffe2b0, side: THREE.DoubleSide, transparent: true, opacity: 0.5 }), // 暖白色屏幕光，尺寸仍小，不抢眼
-    Math.max(phoneData.length, 1));
-  function setPhoneInstance(j, hide) {
-    var a = phoneData[j]; if (!a) return;
+  function setPhoneInstance(set, j, hide) {
+    var a = set.phoneData[j]; if (!a) return;
     dummy.position.set(a.x, a.y, a.z);
     dummy.lookAt(a.hx, a.hy, a.hz);
-    var s = hide ? 0 : 1; dummy.scale.set(s, s, s); dummy.updateMatrix();
-    phoneMesh.setMatrixAt(j, dummy.matrix);
+    var sc = hide ? 0 : 1; dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
+    set.phoneMesh.setMatrixAt(j, dummy.matrix);
   }
-  phoneData.forEach(function (a, j) { setPhoneInstance(j, false); });
-  dummy.scale.set(1, 1, 1);
-  scene.add(phoneMesh);
+  var crowdSets = [
+    makeCrowd(headPts, scene),
+    makeCrowd(torontoFloorHeadPts, torontoFloorGroup),
+    makeCrowd(nyFloorHeadPts, nyFloorGroup),
+    makeCrowd(nyBowlHeadPts, nyFloorGroup)
+  ];
+  var phoneMesh = crowdSets[0].phoneMesh;
 
   /* 换座位时，把相机位置上的座椅/人头隐藏，避免相机钻进座椅或观众头里 */
   function refreshCrowd() {
@@ -1247,33 +1700,45 @@
     });
     seatMesh.instanceMatrix.needsUpdate = true;
     var flatSeat = hasSeat() && !!SECTIONS[state.sec].flat;
-    chairPts.forEach(function (p, i) { // 内场：把相机位置上的椅子收起来
-      var hide = flatSeat && Math.hypot(p.x - SEAT.x, p.z - SEAT.z) < 0.5;
-      dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, Math.PI / 2, 0);
-      dummy.scale.set(hide ? 0 : 1, hide ? 0 : 1, hide ? 0 : 1); dummy.updateMatrix();
-      chairMesh.setMatrixAt(i, dummy.matrix);
+    [[chairPts, chairMesh], [nyChairPts, nyChairMesh]].forEach(function (pair) {
+      pair[0].forEach(function (p, i) { // 内场：把相机位置上的椅子收起来
+        var hide = flatSeat && Math.hypot(p.x - SEAT.x, p.z - SEAT.z) < 0.5;
+        dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, Math.PI / 2, 0);
+        dummy.scale.set(hide ? 0 : 1, hide ? 0 : 1, hide ? 0 : 1); dummy.updateMatrix();
+        pair[1].setMatrixAt(i, dummy.matrix);
+      });
+      pair[1].instanceMatrix.needsUpdate = true;
     });
-    chairMesh.instanceMatrix.needsUpdate = true;
     var headRad = flatSeat ? 0.55 : 0.34;
-    var headHidden = [];
-    headPts.forEach(function (p, i) {
-      var hide = Math.hypot(p.x - SEAT.x, p.z - SEAT.z) < headRad && Math.abs(p.y - (SEAT.platformY + 0.92)) < 1.3;
-      headHidden.push(hide);
-      var s = hide ? 0 : headScales[i];
-      dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(s, s * 1.12, s); dummy.updateMatrix();
-      headMesh.setMatrixAt(i, dummy.matrix);
+    crowdSets.forEach(function (set) {
+      var headHidden = [];
+      set.list.forEach(function (p, i) {
+        var hide = Math.hypot(p.x - SEAT.x, p.z - SEAT.z) < headRad && Math.abs(p.y - (SEAT.platformY + 0.92)) < 1.3;
+        headHidden.push(hide);
+        var sc = hide ? 0 : set.headScales[i];
+        dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(sc, sc * 1.12, sc); dummy.updateMatrix();
+        set.headMesh.setMatrixAt(i, dummy.matrix);
+      });
+      set.headMesh.instanceMatrix.needsUpdate = true;
+      dummy.rotation.order = 'YXZ'; // 发盖跟随人头一起隐藏/恢复，角度与建模时一致
+      set.list.forEach(function (p, i) {
+        var sc = headHidden[i] ? 0 : set.headScales[i];
+        dummy.position.set(p.x, p.y + 0.004, p.z); dummy.rotation.set(-0.38, set.hairYaw[i], 0); dummy.scale.set(sc, sc * 1.12, sc); dummy.updateMatrix();
+        set.hairMesh.setMatrixAt(i, dummy.matrix);
+      });
+      dummy.rotation.order = 'XYZ';
+      set.hairMesh.instanceMatrix.needsUpdate = true;
+      set.bodyInfo.forEach(function (b, i) {
+        var sc = headHidden[i] ? 0 : 1;
+        dummy.position.set(b.x, b.y, b.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(sc, sc * b.sy, sc); dummy.updateMatrix();
+        set.bodyMesh.setMatrixAt(i, dummy.matrix);
+      });
+      set.bodyMesh.instanceMatrix.needsUpdate = true;
+      set.armData.forEach(function (a, j) { setArmInstance(set, j, !!headHidden[a.head]); });
+      set.armMesh.instanceMatrix.needsUpdate = true;
+      set.phoneData.forEach(function (a, j) { setPhoneInstance(set, j, !!headHidden[a.head]); });
+      set.phoneMesh.instanceMatrix.needsUpdate = true;
     });
-    headMesh.instanceMatrix.needsUpdate = true;
-    bodyInfo.forEach(function (b, i) {
-      var s = headHidden[i] ? 0 : 1;
-      dummy.position.set(b.x, b.y, b.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(s, s * b.sy, s); dummy.updateMatrix();
-      bodyMesh.setMatrixAt(i, dummy.matrix);
-    });
-    bodyMesh.instanceMatrix.needsUpdate = true;
-    armData.forEach(function (a, j) { setArmInstance(j, !!headHidden[a.head]); });
-    armMesh.instanceMatrix.needsUpdate = true;
-    phoneData.forEach(function (a, j) { setPhoneInstance(j, !!headHidden[a.head]); });
-    phoneMesh.instanceMatrix.needsUpdate = true;
     dummy.scale.set(1, 1, 1);
   }
 
@@ -1317,8 +1782,8 @@
       var pp = seatPosFor(sec, r, 1);
       var gx = pp.x + sec.tx * 0.62, gz = pp.z + sec.tz * 0.62;
       var post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.95, 6), railMatG);
-      post.position.set(gx, rowH(r) + 0.45, gz); ownRowGroup.add(post);
-      tops.push(new THREE.Vector3(gx, rowH(r) + 0.92, gz));
+      post.position.set(gx, pp.platformY + 0.45, gz); ownRowGroup.add(post);
+      tops.push(new THREE.Vector3(gx, pp.platformY + 0.92, gz));
     }
     if (tops.length > 1) ownRowGroup.add(barBetween(tops[0], tops[tops.length - 1], 0.028));
     }
@@ -1474,7 +1939,7 @@
     });
     ctx.font = '700 22px "Noto Sans SC",sans-serif';
     ctx.fillStyle = 'rgba(255,214,190,0.9)';
-    ctx.fillText('H A M I L T O N · 1 2 . 0 9', w / 2, 492);
+    ctx.fillText(CITY === 'ny' ? 'B R O O K L Y N · 1 2 . 1 2' : 'H A M I L T O N · 1 2 . 0 9', w / 2, 492);
   }
   function drawLED(t) {
     if (!ledBaseReady) { paintLED(ledBase.getContext('2d'), 0); ledBaseReady = true; }
@@ -1522,10 +1987,87 @@
     var frame = new THREE.Mesh(new THREE.BoxGeometry(0.3, 5.6, 9.4), mat(0x07080d, 0.9));
     frame.position.set(SCREEN_S.x + 0.35, SCREEN_S.y, cfg[0]); frame.rotation.y = cfg[1]; stageGroup.add(frame);
   });
-  // 延伸台 + B 舞台
-  sbox(STAGE.frontX - THRUST.tipX + 3, THRUST.deckY, 3.2, deckMat, (STAGE.frontX + THRUST.tipX) / 2 + 0.5, THRUST.deckY / 2, 0);
-  var bStageMesh = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, THRUST.deckY, 24), deckMat);
+  /* 延伸台 + B 舞台：几何和位置不变，只补材质与灯光——
+     台面是带板缝和防滑颗粒的深灰甲板，侧面是分块围板（竖向拼缝、上下横梁、斜撑、铆钉），
+     甲板两长边和圆台一圈有暖金边缘灯带，台座下沿有一圈弱光线勾出轮廓；
+     再加一盏打向延伸台的暖色追光。坐在 F2 旁边看过去，它是亮着边灯的舞台，不再是一团黑影 */
+  function stageTex(w, h, draw, rx, ry) {
+    var c = makeCanvas(w, h), x = c.getContext('2d'); draw(x, w, h);
+    var t = new THREE.CanvasTexture(c);
+    if ('colorSpace' in t && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4;
+    return t;
+  }
+  var skirtTex = stageTex(512, 256, function (x, w, h) { // 侧面围板：一块约 1.2 米宽的拼板
+    var g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#313644'); g.addColorStop(0.25, '#232833'); g.addColorStop(1, '#14171f');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    var spill = x.createLinearGradient(0, 0, 0, 52); // 边缘灯带洒在围板上沿的暖光
+    spill.addColorStop(0, 'rgba(255,179,64,0.20)'); spill.addColorStop(1, 'rgba(255,179,64,0)');
+    x.fillStyle = spill; x.fillRect(0, 0, w, 52);
+    for (var i = 0; i < 1400; i++) { // 围板表面颗粒
+      x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.16)';
+      x.fillRect(Math.random() * w, Math.random() * h, 1.6, 1.6);
+    }
+    x.strokeStyle = 'rgba(160,172,196,0.16)'; x.lineWidth = 5; // 板内斜撑
+    for (var p = 0; p < 8; p++) {
+      x.beginPath();
+      if (p % 2 === 0) { x.moveTo(p * 64 + 6, h - 30); x.lineTo(p * 64 + 58, 30); }
+      else { x.moveTo(p * 64 + 6, 30); x.lineTo(p * 64 + 58, h - 30); }
+      x.stroke();
+    }
+    x.fillStyle = '#3a4152'; x.fillRect(0, 10, w, 7); x.fillRect(0, h - 17, w, 7); // 上下横梁
+    x.fillStyle = 'rgba(190,200,220,0.35)'; x.fillRect(0, 10, w, 1.6); x.fillRect(0, h - 17, w, 1.6);
+    for (var s = 0; s <= 8; s++) { // 竖向拼缝：暗缝 + 一侧高光
+      x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(s * 64 - 1.5, 0, 3, h);
+      x.fillStyle = 'rgba(190,200,220,0.22)'; x.fillRect(s * 64 + 1.5, 0, 1.4, h);
+    }
+    x.fillStyle = 'rgba(200,210,228,0.5)'; // 铆钉
+    for (var r = 0; r < 8; r++) for (var d = 0; d < 4; d++) {
+      x.beginPath(); x.arc(r * 64 + 10 + (d % 2) * 44, 34 + Math.floor(d / 2) * (h - 68), 2.2, 0, 6.3); x.fill();
+    }
+  }, 2, 1);
+  var deckTopTex = stageTex(512, 256, function (x, w, h) { // 甲板台面：深灰防滑板 + 板缝
+    x.fillStyle = '#272c37'; x.fillRect(0, 0, w, h);
+    x.fillStyle = 'rgba(255,255,255,0.05)'; x.fillRect(0, h * 0.3, w, h * 0.4); // 中央走道略亮
+    for (var i = 0; i < 2600; i++) {
+      x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.18)';
+      x.fillRect(Math.random() * w, Math.random() * h, 1.8, 1.8);
+    }
+    x.fillStyle = 'rgba(0,0,0,0.5)';
+    for (var s = 0; s <= 4; s++) x.fillRect(s * 128 - 1.5, 0, 3, h);
+    x.fillRect(0, h / 2 - 1.5, w, 3);
+    x.fillStyle = 'rgba(190,200,220,0.18)';
+    for (var s2 = 0; s2 <= 4; s2++) x.fillRect(s2 * 128 + 1.5, 0, 1.4, h);
+    x.fillRect(0, h / 2 + 1.5, w, 1.4);
+  }, 5, 1);
+  var bTopTex = deckTopTex.clone(); bTopTex.repeat.set(1.6, 1.6); bTopTex.needsUpdate = true; // 圆台台面纹理密度与甲板接近
+  var skirtMat = mat(0xffffff, 0.82, 0.08, { map: skirtTex });
+  var deckTopMat = mat(0xffffff, 0.55, 0.12, { map: deckTopTex });
+  var bTopMat = mat(0xffffff, 0.55, 0.12, { map: bTopTex });
+  var thrustDeckMesh = sbox(STAGE.frontX - THRUST.tipX + 3, THRUST.deckY, 3.2,
+    [skirtMat, skirtMat, deckTopMat, skirtMat, skirtMat, skirtMat],
+    (STAGE.frontX + THRUST.tipX) / 2 + 0.5, THRUST.deckY / 2, 0); // 长度随城市延伸台尽头位置缩放（见 applyCity）
+  var bStageMesh = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, THRUST.deckY, 36), [skirtMat, bTopMat, skirtMat]);
   bStageMesh.position.set(THRUST.tipX, THRUST.deckY / 2, 0); stageGroup.add(bStageMesh);
+  /* 边缘灯带：作为子物体挂在甲板/圆台上，换城市缩放、移位时自动跟随。
+     本地坐标：甲板高 1.5、宽 3.2，顶面 y=+0.75；圆台半径 3.1 */
+  var edgeLightMat = new THREE.MeshBasicMaterial({ color: 0xffb340 }); // 暖金灯带，与主视觉金色一致
+  var baseLightMat = new THREE.MeshBasicMaterial({ color: 0x9a6428 }); // 台座下沿弱光线，只勾轮廓不抢眼
+  [1.585, -1.585].forEach(function (z) {
+    var strip = new THREE.Mesh(new THREE.BoxGeometry(18.9, 0.045, 0.045), edgeLightMat);
+    strip.position.set(0, 0.70, z); thrustDeckMesh.add(strip);
+    var base = new THREE.Mesh(new THREE.BoxGeometry(18.9, 0.035, 0.035), baseLightMat);
+    base.position.set(0, -0.55, z); thrustDeckMesh.add(base);
+  });
+  var bRing = new THREE.Mesh(new THREE.TorusGeometry(3.08, 0.035, 8, 56), edgeLightMat);
+  bRing.rotation.x = Math.PI / 2; bRing.position.y = 0.70; bStageMesh.add(bRing);
+  var bBaseRing = new THREE.Mesh(new THREE.TorusGeometry(3.09, 0.028, 8, 56), baseLightMat);
+  bBaseRing.rotation.x = Math.PI / 2; bBaseRing.position.y = -0.55; bStageMesh.add(bBaseRing);
+  var thrustSpot = new THREE.SpotLight(0xffd9a6, 0.85, 0, 0.62, 0.65, 0); // 打向延伸台/B 舞台的暖色追光，位置随城市尽头走（见 applyCity）
+  thrustSpot.position.set(THRUST.tipX + 7, 14, 0);
+  thrustSpot.target.position.set(THRUST.tipX, THRUST.deckY, 0);
+  scene.add(thrustSpot, thrustSpot.target);
   // 灯光桁架
   var trussMat = mat(0x3a4152, 0.45, 0.7);
   sbox(0.5, 13.5, 0.5, trussMat, 27.5, 6.75, -11.6);
@@ -1534,26 +2076,166 @@
   sbox(0.4, 12, 0.4, trussMat, 33, 6, -12.6);
   sbox(0.4, 12, 0.4, trussMat, 33, 6, 12.6);
   /* 表演者：真人比例造型（本地坐标面朝 +Z，整组转 -90° 后面朝观众席）。
-     黑色无袖上衣 + 黑裤、抱银色电吉他对着麦克风唱——按本轮巡演主视觉的造型做；
-     有脸（眉眼鼻口）、发型、手指与鞋，不再是剪影。材质关雾，保持舞台焦点清晰 */
+     黑色无袖上衣 + 黑裤、抱银色电吉他对着麦克风唱——按本轮巡演主视觉的造型做。
+     脸走平滑少细节路线：从座位看只有几十个像素，靠脸型轮廓、侧分扫起的发型、肤色、
+     无袖上衣、银色吉他与演出姿态认人；五官只留柔和的眉、微闭的眼、鼻梁与唇，
+     不做眼白/虹膜/睫毛/牙齿/会动的下颌，避免近看恐怖谷。材质关雾，保持舞台焦点清晰。
+     上半身单独成组（performerUpper，支点在髋部），律动时脚不离地。两城共用同一形象。 */
   var performer = new THREE.Group();
-  var performerHead, performerMouth, strumArm, performerGuitar;
+  var performerUpper, performerHead, performerMouth, performerGuitar, performerChest;
+  var strumShoulder, strumElbow, strumWrist, leftHand, performerFootR;
   (function buildPerformer() {
-    function sm(color, rough, metal) { return mat(color, rough == null ? 0.75 : rough, metal || 0, { fog: false }); }
-    var skin = sm(0xc98a64, 0.55), skinDark = sm(0xb57a56, 0.6), hairM = sm(0x17110d, 0.82);
-    var tankM = sm(0x121216, 0.88), pantsM = sm(0x1b1b22, 0.9), shoeM = sm(0x0e0e12, 0.5), soleM = sm(0xe8e2d8, 0.7);
-    function ball(parent, x, y, z, r, material, sx, sy, sz, rz) {
-      var m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), material);
+    function sm(color, rough, metal, extra) {
+      var e = { fog: false }; if (extra) for (var k in extra) e[k] = extra[k];
+      return mat(color, rough == null ? 0.75 : rough, metal || 0, e);
+    }
+    /* ---- 程序纹理：皮肤、头发、布料、琴身、话筒网罩 ---- */
+    function texCanvas(w, h, draw, rx, ry) {
+      var c = makeCanvas(w, h), x = c.getContext('2d'); draw(x, w, h);
+      var t = new THREE.CanvasTexture(c);
+      if ('colorSpace' in t && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx || 1, ry || 1);
+      t.anisotropy = 4; return t;
+    }
+    var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var envTex = texCanvas(512, 256, function (x, w, h) { // 舞台环境反射：暗底 + 暖光/红光光斑，让银色琴身与皮肤有真实反光
+      var g = x.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#0a0c16'); g.addColorStop(0.55, '#241a20'); g.addColorStop(1, '#05060a');
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+      [[120, 70, 90, 'rgba(255,233,196,0.95)'], [330, 55, 70, 'rgba(255,90,60,0.8)'], [450, 90, 60, 'rgba(255,179,64,0.75)'], [40, 110, 50, 'rgba(190,205,255,0.5)']].forEach(function (s) {
+        var rg = x.createRadialGradient(s[0], s[1], 2, s[0], s[1], s[2]);
+        rg.addColorStop(0, s[3]); rg.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = rg; x.fillRect(s[0] - s[2], s[1] - s[2], s[2] * 2, s[2] * 2);
+      });
+    });
+    envTex.mapping = THREE.EquirectangularReflectionMapping;
+    var skinTex = texCanvas(256, 256, function (x, w, h) {
+      x.fillStyle = '#e0b995'; x.fillRect(0, 0, w, h);
+      for (var i = 0; i < 2600; i++) {
+        x.fillStyle = rnd() < 0.5 ? 'rgba(196,146,108,0.06)' : 'rgba(244,202,166,0.06)';
+        x.beginPath(); x.arc(rnd() * w, rnd() * h, 0.6 + rnd() * 2.4, 0, 6.3); x.fill();
+      }
+      for (var j = 0; j < 26; j++) { // 大块肤色过渡，避免塑料感
+        var gx = rnd() * w, gy = rnd() * h, gr = 26 + rnd() * 60;
+        var rg = x.createRadialGradient(gx, gy, 2, gx, gy, gr);
+        rg.addColorStop(0, rnd() < 0.5 ? 'rgba(198,142,104,0.07)' : 'rgba(246,206,170,0.07)');
+        rg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = rg; x.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+      }
+    }, 2, 2);
+    var hairTex = texCanvas(512, 256, function (x, w, h) {
+      x.fillStyle = '#1d1510'; x.fillRect(0, 0, w, h);
+      for (var i = 0; i < 1500; i++) { // 发丝：沿 v 方向的细弯线，深浅交错
+        var sx = rnd() * w, sy = -10 + rnd() * 40, len = h * (0.55 + rnd() * 0.6), drift = -55 - rnd() * 40; // 发丝统一斜扫，不再是竖帘
+        x.strokeStyle = ['rgba(52,40,28,0.20)', 'rgba(74,56,38,0.13)', 'rgba(26,19,14,0.30)', 'rgba(104,82,56,0.08)'][i % 4];
+        x.lineWidth = 0.8 + rnd() * 1.3;
+        x.beginPath(); x.moveTo(sx, sy);
+        x.quadraticCurveTo(sx + drift * 0.4, sy + len * 0.55, sx + drift, sy + len); x.stroke();
+      }
+    }, 3, 1);
+    var tankTex = texCanvas(256, 256, function (x, w, h) { // 罗纹针织：竖条纹 + 轻微褶皱明暗
+      x.fillStyle = '#131318'; x.fillRect(0, 0, w, h);
+      for (var i = 0; i < w; i += 4) { x.fillStyle = 'rgba(255,255,255,0.032)'; x.fillRect(i, 0, 1.6, h); x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(i + 2.2, 0, 1.4, h); }
+      for (var j = 0; j < 900; j++) { x.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.12)'; x.fillRect(rnd() * w, rnd() * h, 2, 1); }
+      [0.3, 0.52, 0.78].forEach(function (fy) {
+        var g = x.createLinearGradient(0, h * fy - 14, 0, h * fy + 14);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,0.22)'); g.addColorStop(1, 'rgba(255,255,255,0.04)');
+        x.fillStyle = g; x.fillRect(0, h * fy - 14, w, 28);
+      });
+    }, 4, 1);
+    var pantsTex = texCanvas(256, 256, function (x, w, h) { // 深色斜纹布
+      x.fillStyle = '#21212b'; x.fillRect(0, 0, w, h);
+      x.lineWidth = 1;
+      for (var i = -h; i < w; i += 5) {
+        x.strokeStyle = 'rgba(255,255,255,0.045)'; x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h, h); x.stroke();
+        x.strokeStyle = 'rgba(0,0,0,0.28)'; x.beginPath(); x.moveTo(i + 2.5, 0); x.lineTo(i + 2.5 + h, h); x.stroke();
+      }
+      for (var j = 0; j < 700; j++) { x.fillStyle = 'rgba(255,255,255,0.025)'; x.fillRect(rnd() * w, rnd() * h, 2, 1); }
+    }, 2, 2);
+    var guitarTex = texCanvas(512, 512, function (x, w, h) { // 拉丝银琴身 + 红色盘龙纹饰（坐标与琴身 shape 对齐）
+      var g = x.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#e8edf4'); g.addColorStop(0.45, '#c3cad6'); g.addColorStop(0.75, '#dde3ec'); g.addColorStop(1, '#aeb8c8');
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+      for (var i = 0; i < 900; i++) { // 拉丝
+        x.strokeStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(90,105,130,0.10)';
+        x.lineWidth = 0.7; var yy = rnd() * h, xx = rnd() * w;
+        x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx + 30 + rnd() * 90, yy + (rnd() - 0.5) * 3); x.stroke();
+      }
+      function px(bx) { return (bx + 0.52) / 0.60 * w; } function py(by) { return (0.28 - by) / 0.56 * h; }
+      // 龙身：盘绕的粗弧线 + 鳞片 + 背鳍
+      x.lineCap = 'round';
+      var body = [[-0.455, -0.07], [-0.435, 0.075], [-0.345, 0.14], [-0.255, 0.105], [-0.265, -0.03], [-0.355, -0.135], [-0.45, -0.095]];
+      function dragonPath(pts) {
+        x.beginPath(); x.moveTo(px(pts[0][0]), py(pts[0][1]));
+        for (var i = 1; i < pts.length - 1; i++) {
+          var mx = (px(pts[i][0]) + px(pts[i + 1][0])) / 2, my = (py(pts[i][1]) + py(pts[i + 1][1])) / 2;
+          x.quadraticCurveTo(px(pts[i][0]), py(pts[i][1]), mx, my);
+        }
+      }
+      x.strokeStyle = 'rgba(120,10,22,0.92)'; x.lineWidth = 30; dragonPath(body); x.stroke();
+      x.strokeStyle = '#c81e2e'; x.lineWidth = 22; dragonPath(body); x.stroke();
+      x.strokeStyle = 'rgba(255,120,90,0.55)'; x.lineWidth = 7; dragonPath(body); x.stroke();
+      x.strokeStyle = 'rgba(90,6,16,0.65)'; x.lineWidth = 2.2; // 鳞片弧
+      for (var s = 0; s < 46; s++) {
+        var t = s / 46, seg = Math.min(body.length - 2, Math.floor(t * (body.length - 1))), ft = t * (body.length - 1) - seg;
+        var cxp = px(body[seg][0] + (body[seg + 1][0] - body[seg][0]) * ft), cyp = py(body[seg][1] + (body[seg + 1][1] - body[seg][1]) * ft);
+        x.beginPath(); x.arc(cxp, cyp, 11, 0.4, 2.7); x.stroke();
+        x.beginPath(); x.arc(cxp + 7, cyp + 6, 11, 0.4, 2.7); x.stroke();
+      }
+      // 龙首（朝琴颈方向）+ 角 + 眼 + 须
+      var hx = px(-0.285), hy = py(0.152);
+      x.fillStyle = '#c81e2e'; x.beginPath(); x.ellipse(hx, hy, 30, 21, -0.5, 0, 6.3); x.fill();
+      x.fillStyle = '#a81324'; x.beginPath(); x.ellipse(hx + 20, hy + 12, 17, 11, -0.4, 0, 6.3); x.fill(); // 吻部
+      x.strokeStyle = '#e8b34a'; x.lineWidth = 5; // 角
+      x.beginPath(); x.moveTo(hx - 12, hy - 16); x.quadraticCurveTo(hx - 30, hy - 40, hx - 46, hy - 42); x.stroke();
+      x.beginPath(); x.moveTo(hx + 2, hy - 20); x.quadraticCurveTo(hx - 8, hy - 46, hx - 22, hy - 54); x.stroke();
+      x.fillStyle = '#fff6e8'; x.beginPath(); x.arc(hx + 6, hy - 6, 7.5, 0, 6.3); x.fill();
+      x.fillStyle = '#160a06'; x.beginPath(); x.arc(hx + 8, hy - 6, 3.6, 0, 6.3); x.fill();
+      x.strokeStyle = 'rgba(232,179,74,0.9)'; x.lineWidth = 3; // 龙须
+      x.beginPath(); x.moveTo(hx + 30, hy + 16); x.quadraticCurveTo(hx + 58, hy + 26, hx + 74, hy + 12); x.stroke();
+      x.beginPath(); x.moveTo(hx + 26, hy + 22); x.quadraticCurveTo(hx + 48, hy + 40, hx + 68, hy + 38); x.stroke();
+      x.fillStyle = 'rgba(255,246,232,0.95)'; // 獠牙
+      x.beginPath(); x.moveTo(hx + 26, hy + 20); x.lineTo(hx + 31, hy + 20); x.lineTo(hx + 28, hy + 31); x.closePath(); x.fill();
+      // 火焰纹点缀
+      x.fillStyle = 'rgba(200,30,46,0.75)';
+      [[-0.465, 0.115], [-0.4, -0.165]].forEach(function (f) {
+        x.beginPath(); x.moveTo(px(f[0]), py(f[1]));
+        x.quadraticCurveTo(px(f[0] + 0.035), py(f[1] + 0.05), px(f[0] + 0.012), py(f[1] + 0.085));
+        x.quadraticCurveTo(px(f[0] - 0.01), py(f[1] + 0.045), px(f[0] - 0.03), py(f[1] + 0.02));
+        x.closePath(); x.fill();
+      });
+    });
+    guitarTex.wrapS = guitarTex.wrapT = THREE.ClampToEdgeWrapping;
+    guitarTex.repeat.set(1 / 0.60, 1 / 0.56); guitarTex.offset.set(0.52 / 0.60, 0.5);
+    /* ---- 材质 ---- */
+    var skin = sm(0xffffff, 0.58, 0, { map: skinTex, envMap: envTex, envMapIntensity: 0.28 });
+    var skinFace = sm(0xffffff, 0.56, 0, { map: skinTex, envMap: envTex, envMapIntensity: 0.3 });
+    var skinShade = sm(0xe9d9c9, 0.6, 0, { map: skinTex }); // 耳、眼窝等处只压暗一档，不另起色块
+    var hairM = sm(0xffffff, 0.58, 0, { map: hairTex, envMap: envTex, envMapIntensity: 0.45 });
+    var hairDark = sm(0x2a1f16, 0.72, 0, { envMap: envTex, envMapIntensity: 0.35 });
+    var tankM = sm(0xffffff, 0.92, 0, { map: tankTex, bumpMap: tankTex, bumpScale: 0.6 });
+    var pantsM = sm(0xffffff, 0.94, 0, { map: pantsTex, bumpMap: pantsTex, bumpScale: 0.4 });
+    var shoeM = sm(0x101014, 0.55, 0, { envMap: envTex, envMapIntensity: 0.12 }), soleM = sm(0xe9e3d7, 0.75);
+    /* ---- 造型工具 ---- */
+    function ball(parent, x, y, z, r, material, sx, sy, sz, rz, rx) {
+      var m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 20), material);
       m.position.set(x, y, z); m.scale.set(sx || 1, sy || 1, sz || 1);
-      if (rz) m.rotation.z = rz;
+      if (rz) m.rotation.z = rz; if (rx) m.rotation.x = rx;
       parent.add(m); return m;
     }
-    function limb(parent, ax, ay, az, bx, by, bz, r, material) {
+    // 变截面肢体：profile 为 [[t, 半径]...]，沿 a→b 成型，带肌肉膨起与收分，不再是等粗胶囊
+    function limbT(parent, ax, ay, az, bx, by, bz, profile, material, sx, sz) {
       var a = new THREE.Vector3(ax, ay, az), b = new THREE.Vector3(bx, by, bz);
       var len = a.distanceTo(b);
-      var m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(len - r, 0.02), 6, 16), material);
-      m.position.copy(a).add(b).multiplyScalar(0.5);
+      var pts = profile.map(function (p) { return new THREE.Vector2(Math.max(p[1], 0.0015), p[0] * len); });
+      var m = new THREE.Mesh(new THREE.LatheGeometry(pts, 22), material);
+      m.position.copy(a);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      m.scale.set(sx || 1, 1, sz || 1);
+      parent.add(m); return m;
+    }
+    function tube(parent, pts, r, material, seg) {
+      var curve = new THREE.CatmullRomCurve3(pts.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
+      var m = new THREE.Mesh(new THREE.TubeGeometry(curve, seg || 20, r, 8), material);
       parent.add(m); return m;
     }
     function pbox(parent, w, h, d, material, x, y, z, rx, ry, rz) {
@@ -1561,107 +2243,372 @@
       m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0);
       parent.add(m); return m;
     }
-    // 腿与鞋（站姿：一脚稍前，脚距打开）
-    limb(performer, 0.11, 0.94, 0, 0.19, 0.50, 0.04, 0.086, pantsM);   // 左大腿
-    limb(performer, 0.19, 0.50, 0.04, 0.23, 0.11, 0.07, 0.058, pantsM); // 左小腿
-    limb(performer, -0.11, 0.94, 0, -0.17, 0.50, -0.02, 0.086, pantsM); // 右大腿
-    limb(performer, -0.17, 0.50, -0.02, -0.21, 0.11, -0.04, 0.058, pantsM); // 右小腿
-    [[0.24, 0.10], [-0.22, -0.02]].forEach(function (f) {
-      pbox(performer, 0.105, 0.035, 0.28, soleM, f[0], 0.018, f[1] + 0.03);
-      pbox(performer, 0.10, 0.065, 0.26, shoeM, f[0], 0.065, f[1] + 0.025);
-      ball(performer, f[0], 0.055, f[1] + 0.15, 0.052, shoeM, 0.95, 0.75, 1.1); // 鞋头
+    function strut(parent, ax, ay, az, bx, by, bz, r, material) { // 两点间细杆（琴弦、鞋带等）
+      var a = new THREE.Vector3(ax, ay, az), b = new THREE.Vector3(bx, by, bz);
+      var m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 6), material);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      parent.add(m); return m;
+    }
+    /* ---- 腿与鞋（站姿：一脚稍前，脚距打开；脚掌贴地不随上身律动） ---- */
+    [[1, 0.115, 0.20, 0.045, 0.245, 0.075], [-1, -0.115, -0.175, -0.015, -0.215, -0.03]].forEach(function (L) {
+      var s = L[0];
+      limbT(performer, L[1], 0.97, 0, L[2], 0.52, L[3], [[0, 0.1], [0.3, 0.096], [0.7, 0.076], [1, 0.06]], pantsM, 0.94, 1.06); // 大腿
+      ball(performer, L[2], 0.515, L[3] + 0.008, 0.057, pantsM, 0.95, 0.9, 1); // 膝
+      limbT(performer, L[2], 0.52, L[3], L[4], 0.13, L[5], [[0, 0.06], [0.28, 0.068], [0.65, 0.05], [1, 0.038]], pantsM, 0.92, 1.05); // 小腿（腓肠肌膨起）
+      var cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.047, 0.075, 18), pantsM); // 裤脚
+      cuff.position.set(L[4], 0.125, L[5]); performer.add(cuff);
+      tube(performer, [[L[1], 0.92, 0.088], [(L[1] + L[2]) / 2, 0.72, 0.082], [L[2], 0.54, L[3] + 0.052]], 0.0028, sm(0x2e2e38, 0.9)); // 裤线
     });
-    // 骨盆 + 躯干（无袖上衣，肩宽腰细）
-    ball(performer, 0, 0.96, 0, 0.165, pantsM, 1.08, 0.78, 0.72);
-    var torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.195, 0.30, 8, 24), tankM);
-    torso.position.set(0, 1.21, 0); torso.scale.set(1.06, 1, 0.62); performer.add(torso);
-    ball(performer, 0, 1.385, 0.01, 0.185, tankM, 1.18, 0.62, 0.66);      // 胸肩
-    ball(performer, 0, 1.425, 0.085, 0.085, skin, 1.15, 0.72, 0.6);       // 领口露出的上胸
-    ball(performer, 0.235, 1.40, 0.01, 0.088, skin, 1, 1.05, 1);          // 左肩（无袖）
-    ball(performer, -0.235, 1.40, 0.01, 0.088, skin, 1, 1.05, 1);         // 右肩
-    // 吉他背带斜跨胸前
-    limb(performer, 0.17, 1.44, 0.10, -0.26, 0.94, 0.24, 0.026, sm(0x5e1220, 0.8));
-    // 左臂：扶琴颈
-    limb(performer, 0.235, 1.40, 0.01, 0.38, 1.04, 0.15, 0.064, skin);
-    limb(performer, 0.38, 1.04, 0.15, 0.295, 1.175, 0.325, 0.052, skin);
-    ball(performer, 0.295, 1.185, 0.335, 0.052, skin, 0.9, 1.05, 0.95);   // 左手握颈
-    for (var fi = 0; fi < 3; fi++) // 扣在指板上的手指
-      limb(performer, 0.265 + fi * 0.028, 1.225 - fi * 0.012, 0.345, 0.255 + fi * 0.028, 1.165 - fi * 0.012, 0.375, 0.0135, skin);
-    // 右臂：扫弦（前臂单独成组，动画里小幅摆动）
-    limb(performer, -0.235, 1.40, 0.01, -0.36, 1.07, 0.14, 0.064, skin);
-    strumArm = new THREE.Group(); strumArm.position.set(-0.36, 1.07, 0.14); performer.add(strumArm);
-    limb(strumArm, 0, 0, 0, 0.185, -0.205, 0.215, 0.052, skin);
-    ball(strumArm, 0.20, -0.22, 0.235, 0.05, skin, 0.92, 1.05, 0.95);    // 右手
-    var pick = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.045, 3), sm(0xd9232e, 0.5));
-    pick.position.set(0.215, -0.265, 0.25); pick.rotation.set(0.5, 0, 2.6); strumArm.add(pick);
-    // 电吉他：银色琴身 + 红色盘龙纹饰 + 深色琴颈
+    function shoe(x, z, ry) {
+      var g = new THREE.Group(); g.position.set(x, 0.055, z); g.rotation.y = ry; performer.add(g);
+      pbox(g, 0.094, 0.024, 0.252, soleM, 0, -0.043, 0.026); // 鞋底
+      ball(g, 0, -0.04, 0.158, 0.052, soleM, 1, 0.42, 0.85);
+      ball(g, 0, -0.005, 0.045, 0.058, shoeM, 0.88, 0.72, 2.05); // 鞋身
+      ball(g, 0, -0.018, 0.145, 0.05, shoeM, 0.95, 0.62, 1.05); // 鞋头
+      ball(g, 0, 0.028, -0.055, 0.048, shoeM, 0.9, 0.95, 0.95); // 后跟/鞋帮
+      pbox(g, 0.052, 0.016, 0.11, shoeM, 0, 0.038, 0.045, -0.42); // 鞋舌
+      for (var i = 0; i < 4; i++) { // 鞋带交叉
+        var lz = 0.095 - i * 0.032, ly = 0.026 + i * 0.011;
+        strut(g, -0.034, ly, lz, 0.034, ly + 0.004, lz - 0.02, 0.0042, sm(0x23232c, 0.8));
+        strut(g, 0.034, ly, lz, -0.034, ly + 0.004, lz - 0.02, 0.0042, sm(0x23232c, 0.8));
+      }
+      return g;
+    }
+    shoe(0.25, 0.085, 0.14);
+    performerFootR = shoe(-0.22, -0.02, -0.16); // 右脚打拍子（动画里绕脚跟轻点）
+    /* ---- 上半身（支点在髋部 y=0.95，内层用绝对坐标建模） ---- */
+    performerUpper = new THREE.Group(); performerUpper.position.y = 0.95; performer.add(performerUpper);
+    var upper = new THREE.Group(); upper.position.y = -0.95; performerUpper.add(upper);
+    ball(upper, 0, 0.965, 0, 0.163, pantsM, 1.09, 0.8, 0.72); // 骨盆/裤腰
+    [[1], [-1]].forEach(function (s) { // 前兜口
+      tube(upper, [[s[0] * 0.145, 1.0, 0.075], [s[0] * 0.115, 0.955, 0.1], [s[0] * 0.07, 0.935, 0.108]], 0.0032, sm(0x2c2c36, 0.9));
+    });
+    var belt = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.172, 0.045, 28), sm(0x17130f, 0.55, 0, { envMap: envTex, envMapIntensity: 0.4 }));
+    belt.position.y = 1.005; belt.scale.set(1.08, 1, 0.68); upper.add(belt);
+    pbox(upper, 0.052, 0.034, 0.012, sm(0xb9c2cf, 0.3, 0.85, { envMap: envTex, envMapIntensity: 0.9 }), 0, 1.005, 0.117); // 皮带扣
+    // 躯干：无袖上衣车削成型，肩宽、胸厚、腰细，下摆盖住裤腰
+    var torsoProfile = [[0.172, 0.945], [0.17, 1.0], [0.155, 1.1], [0.16, 1.2], [0.186, 1.315], [0.19, 1.395], [0.17, 1.45], [0.125, 1.487], [0.075, 1.505]]
+      .map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+    performerChest = new THREE.Mesh(new THREE.LatheGeometry(torsoProfile, 36), tankM);
+    performerChest.scale.set(1.07, 1, 0.63); upper.add(performerChest);
+    ball(upper, 0, 1.487, 0.04, 0.05, skin, 0.9, 0.42, 0.38); // 领口露出的上胸（小而贴合，不是一块圆盘）
+    tube(upper, [[-0.098, 1.492, 0.05], [-0.055, 1.478, 0.088], [0, 1.472, 0.096], [0.055, 1.478, 0.088], [0.098, 1.492, 0.05]], 0.0085, tankM); // 领口包边
+    [[1], [-1]].forEach(function (s) { // 肩带（宽而薄，贴合肩部）+ 三角肌
+      limbT(upper, s[0] * 0.118, 1.472, 0.052, s[0] * 0.122, 1.478, -0.052, [[0, 0.034], [0.5, 0.037], [1, 0.034]], tankM, 1.1, 0.52);
+      ball(upper, s[0] * 0.192, 1.436, 0, 0.06, skin, 0.95, 1.18, 0.98);
+      ball(upper, s[0] * 0.092, 1.47, -0.012, 0.058, skin, 1.15, 0.4, 0.72); // 斜方肌：脖子到三角肌的斜坡
+    });
+    // 脖子：略粗一档与下颌衔接，不加喉结球和绳状肌腱
+    limbT(upper, 0, 1.43, -0.006, 0, 1.6, 0.002, [[0, 0.078], [0.45, 0.062], [1, 0.053]], skin, 0.98, 0.98);
+    /* ---- 手臂：肩→肘→腕分段成组，扫弦与扶琴的动作才有层次 ---- */
+    function fingers(parent, curl, spread, len) { // 四指两节弯曲 + 拇指，parent 为手掌组（掌心朝 -z）
+      for (var i = 0; i < 4; i++) {
+        var fx = (i - 1.5) * 0.0175 * spread, fl = len * (1 - Math.abs(i - 1.5) * 0.09);
+        limbT(parent, fx, 0.032, -0.004, fx * 1.05, 0.032 + fl * 0.55, -0.004 - curl * 0.02, [[0, 0.0092], [1, 0.0078]], skin);
+        limbT(parent, fx * 1.05, 0.032 + fl * 0.55, -0.004 - curl * 0.02, fx * 1.08, 0.03 + fl * (0.55 + 0.42 * (1 - curl)), -0.006 - curl * 0.045, [[0, 0.0078], [0.7, 0.007], [1, 0.004]], skin);
+        ball(parent, fx, 0.034, 0.002, 0.0095, skin, 1, 0.85, 0.8); // 指节
+      }
+      limbT(parent, 0.036, -0.005, -0.01, 0.052, 0.028, -0.026 - curl * 0.012, [[0, 0.0105], [1, 0.0075]], skin); // 拇指
+    }
+    // 左臂扶琴颈：上臂垂下、前臂上抬，手指扣指板
+    var leftShoulder = new THREE.Group(); leftShoulder.position.set(0.198, 1.44, 0.005); upper.add(leftShoulder);
+    limbT(leftShoulder, 0, 0, 0, 0.155, -0.345, 0.135, [[0, 0.059], [0.32, 0.06], [0.7, 0.048], [1, 0.041]], skin, 0.94, 1.02);
+    ball(leftShoulder, 0.155, -0.345, 0.135, 0.043, skin, 0.95, 1, 1); // 肘
+    var leftElbow = new THREE.Group(); leftElbow.position.set(0.155, -0.345, 0.135); leftShoulder.add(leftElbow);
+    limbT(leftElbow, 0, 0, 0, -0.085, 0.125, 0.185, [[0, 0.045], [0.28, 0.052], [0.7, 0.04], [1, 0.03]], skin, 0.92, 1);
+    leftHand = new THREE.Group(); leftHand.position.set(-0.085, 0.125, 0.185); leftHand.rotation.set(-0.5, 0.25, 0.85); leftElbow.add(leftHand);
+    ball(leftHand, 0, 0, 0, 0.043, skin, 0.88, 1.18, 0.5);
+    fingers(leftHand, 0.92, 1, 0.062);
+    // 右臂扫弦：肩、肘、腕三级，动画里相位错开
+    strumShoulder = new THREE.Group(); strumShoulder.position.set(-0.198, 1.44, 0.005); upper.add(strumShoulder);
+    limbT(strumShoulder, 0, 0, 0, -0.145, -0.355, 0.13, [[0, 0.059], [0.32, 0.06], [0.7, 0.048], [1, 0.041]], skin, 0.94, 1.02);
+    ball(strumShoulder, -0.145, -0.355, 0.13, 0.043, skin, 0.95, 1, 1);
+    strumElbow = new THREE.Group(); strumElbow.position.set(-0.145, -0.355, 0.13); strumShoulder.add(strumElbow);
+    limbT(strumElbow, 0, 0, 0, 0.175, -0.195, 0.2, [[0, 0.045], [0.28, 0.052], [0.7, 0.04], [1, 0.03]], skin, 0.92, 1);
+    strumWrist = new THREE.Group(); strumWrist.position.set(0.175, -0.195, 0.2); strumWrist.rotation.set(0.35, -0.2, -0.55); strumElbow.add(strumWrist);
+    ball(strumWrist, 0, 0, 0, 0.042, skin, 0.88, 1.15, 0.5);
+    fingers(strumWrist, 0.55, 0.92, 0.06);
+    var pick = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.042, 3), sm(0xd9232e, 0.45, 0, { envMap: envTex, envMapIntensity: 0.5 }));
+    pick.position.set(0.028, 0.055, -0.03); pick.rotation.set(0.4, 0.2, 2.75); pick.scale.z = 0.35; strumWrist.add(pick); // 拨片
+    // 吉他背带：扁平皮带斜跨胸前，两侧缝线
+    var strapM = sm(0x4a101c, 0.72, 0, { envMap: envTex, envMapIntensity: 0.35 });
+    var strapPts = [[0.135, 1.47, 0.05], [0.06, 1.33, 0.125], [-0.08, 1.14, 0.155], [-0.22, 0.95, 0.21], [-0.305, 0.8, 0.255]];
+    for (var sti = 0; sti < strapPts.length - 1; sti++) {
+      var sa = strapPts[sti], sb = strapPts[sti + 1];
+      limbT(upper, sa[0], sa[1], sa[2], sb[0], sb[1], sb[2], [[0, 0.026], [1, 0.026]], strapM, 1.65, 0.4);
+    }
+    [-0.016, 0.016].forEach(function (off) {
+      var sp = strapPts.map(function (p) { return [p[0] + off * 0.83, p[1] + off * 0.55, p[2] + 0.013]; });
+      tube(upper, sp, 0.0014, sm(0x9a8663, 0.8), 32);
+    });
+    /* ---- 电吉他：银色琴身盘龙纹 + 完整硬件 ---- */
     performerGuitar = new THREE.Group();
-    performerGuitar.position.set(-0.02, 0.96, 0.27);
-    performerGuitar.rotation.set(-0.06, -0.10, 0.62);
-    performer.add(performerGuitar);
-    var silver = sm(0xd6dbe4, 0.28, 0.85), darkWood = sm(0x2a1a12, 0.65), chrome = sm(0xb9c2cf, 0.25, 0.9);
-    var gShape = new THREE.Shape();
+    performerGuitar.position.set(0.026, 1.016, 0.27);
+    performerGuitar.rotation.set(-0.08, -0.12, 0.62);
+    performerGuitar.scale.setScalar(0.85); // 真实电吉他约 1 米长，不做成贝斯尺寸
+    upper.add(performerGuitar);
+    var silver = sm(0xffffff, 0.3, 0.72, { map: guitarTex, envMap: envTex, envMapIntensity: 1.05 });
+    var chrome = sm(0xd4dbe6, 0.18, 0.92, { envMap: envTex, envMapIntensity: 1.25 });
+    var darkWood = sm(0x2e1c12, 0.62, 0, { envMap: envTex, envMapIntensity: 0.35 });
+    var gShape = new THREE.Shape(); // 双缺角琴身：上长角、下短角、腰线收分
     gShape.moveTo(-0.50, 0);
-    gShape.bezierCurveTo(-0.50, 0.20, -0.34, 0.245, -0.235, 0.155);
-    gShape.bezierCurveTo(-0.16, 0.26, -0.02, 0.225, 0.015, 0.105);
-    gShape.lineTo(0.07, 0.055); gShape.lineTo(0.07, -0.055);
-    gShape.bezierCurveTo(-0.02, -0.225, -0.16, -0.26, -0.235, -0.155);
-    gShape.bezierCurveTo(-0.34, -0.245, -0.50, -0.20, -0.50, 0);
-    var gBody = new THREE.Mesh(new THREE.ExtrudeGeometry(gShape, { depth: 0.065, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 }), silver);
-    gBody.position.z = -0.045; performerGuitar.add(gBody);
-    var dragon = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.017, 10, 32, 4.4), sm(0xb81c2c, 0.35, 0.55));
-    dragon.position.set(-0.27, 0.01, 0.038); dragon.rotation.z = 0.7; performerGuitar.add(dragon);
-    ball(performerGuitar, -0.155, 0.105, 0.04, 0.032, sm(0xb81c2c, 0.35, 0.55), 1.25, 0.8, 0.55); // 龙首
-    pbox(performerGuitar, 0.09, 0.11, 0.02, sm(0x141418, 0.5), -0.13, 0, 0.04);  // 拾音器
-    pbox(performerGuitar, 0.05, 0.13, 0.022, chrome, -0.30, 0, 0.04);           // 琴桥
-    pbox(performerGuitar, 0.72, 0.056, 0.034, darkWood, 0.40, 0, 0.012);        // 琴颈
-    pbox(performerGuitar, 0.17, 0.075, 0.03, silver, 0.82, 0.012, 0.012, 0, 0, 0.10); // 琴头
-    for (var fr = 0; fr < 7; fr++) pbox(performerGuitar, 0.006, 0.056, 0.006, chrome, 0.14 + fr * 0.085, 0, 0.032);
-    [-0.018, 0, 0.018].forEach(function (sy) { // 琴弦
-      var str = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 1.18, 4), chrome);
-      str.position.set(0.24, sy, 0.045); str.rotation.z = Math.PI / 2; performerGuitar.add(str);
+    gShape.bezierCurveTo(-0.512, 0.115, -0.452, 0.185, -0.352, 0.178);
+    gShape.bezierCurveTo(-0.285, 0.172, -0.272, 0.118, -0.205, 0.128);
+    gShape.bezierCurveTo(-0.135, 0.2, -0.045, 0.222, 0.012, 0.158);
+    gShape.bezierCurveTo(0.038, 0.125, 0.02, 0.075, 0.045, 0.045);
+    gShape.lineTo(0.062, 0.03); gShape.lineTo(0.062, -0.03);
+    gShape.bezierCurveTo(0.015, -0.085, -0.03, -0.1, -0.075, -0.148);
+    gShape.bezierCurveTo(-0.115, -0.185, -0.185, -0.168, -0.238, -0.128);
+    gShape.bezierCurveTo(-0.3, -0.182, -0.42, -0.192, -0.472, -0.128);
+    gShape.bezierCurveTo(-0.5, -0.088, -0.5, -0.045, -0.5, 0);
+    var gBody = new THREE.Mesh(new THREE.ExtrudeGeometry(gShape, { depth: 0.042, bevelEnabled: true, bevelThickness: 0.011, bevelSize: 0.011, bevelSegments: 3, curveSegments: 24 }), silver);
+    gBody.position.z = -0.032; performerGuitar.add(gBody);
+    var pgShape = new THREE.Shape(); // 护板
+    pgShape.moveTo(-0.345, 0.1);
+    pgShape.bezierCurveTo(-0.28, 0.115, -0.255, 0.075, -0.19, 0.085);
+    pgShape.bezierCurveTo(-0.12, 0.145, -0.045, 0.155, 0.005, 0.105);
+    pgShape.bezierCurveTo(0.03, 0.075, 0.015, 0.04, 0.04, 0.028);
+    pgShape.lineTo(0.04, -0.028);
+    pgShape.bezierCurveTo(-0.01, -0.07, -0.05, -0.085, -0.095, -0.12);
+    pgShape.bezierCurveTo(-0.16, -0.135, -0.24, -0.095, -0.3, -0.1);
+    pgShape.bezierCurveTo(-0.355, -0.06, -0.365, 0.05, -0.345, 0.1);
+    var pickguard = new THREE.Mesh(new THREE.ExtrudeGeometry(pgShape, { depth: 0.0035, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 1, curveSegments: 20 }),
+      sm(0x343b49, 0.38, 0.15, { envMap: envTex, envMapIntensity: 0.7 }));
+    pickguard.position.set(-0.03, 0, 0.021); pickguard.scale.set(0.8, 0.78, 1); performerGuitar.add(pickguard);
+    var pickupM = sm(0xe9e2d2, 0.5);
+    [[-0.215, 0], [-0.145, 0], [-0.075, 0.1]].forEach(function (pk) { // 三单线圈拾音器 + 极柱
+      pbox(performerGuitar, 0.02, 0.088, 0.015, pickupM, pk[0], 0, 0.032, 0, 0, pk[1]);
+      for (var pi = 0; pi < 6; pi++) {
+        var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.006, 10), chrome);
+        pole.position.set(pk[0] - Math.sin(pk[1]) * (pi - 2.5) * 0.0135, (pi - 2.5) * 0.0135, 0.04);
+        pole.rotation.x = Math.PI / 2; performerGuitar.add(pole);
+      }
     });
-    // 头：脸、五官、发型（单独成组，唱歌时点头）
-    performerHead = new THREE.Group(); performerHead.position.set(0, 1.47, 0); performer.add(performerHead);
-    var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.058, 0.15, 16), skin);
-    neck.position.y = 0.02; performerHead.add(neck);
-    ball(performerHead, 0, 0.17, 0, 0.115, skin, 0.94, 1.16, 0.96);       // 头
-    ball(performerHead, 0, 0.082, 0.028, 0.082, skin, 0.86, 0.92, 0.9);   // 下颌
-    ball(performerHead, 0.108, 0.165, 0, 0.03, skin, 0.45, 0.85, 0.65);   // 左耳
-    ball(performerHead, -0.108, 0.165, 0, 0.03, skin, 0.45, 0.85, 0.65);  // 右耳
-    var eyeM = sm(0x1a120c, 0.35);
-    ball(performerHead, 0.042, 0.192, 0.102, 0.0115, eyeM, 1.25, 0.8, 0.5);
-    ball(performerHead, -0.042, 0.192, 0.102, 0.0115, eyeM, 1.25, 0.8, 0.5);
-    pbox(performerHead, 0.048, 0.009, 0.012, hairM, 0.044, 0.228, 0.104, 0, 0, -0.14); // 眉
-    pbox(performerHead, 0.048, 0.009, 0.012, hairM, -0.044, 0.228, 0.104, 0, 0, 0.14);
-    limb(performerHead, 0, 0.185, 0.104, 0, 0.138, 0.13, 0.0145, skinDark); // 鼻
-    performerMouth = ball(performerHead, 0, 0.088, 0.098, 0.027, sm(0x571f1c, 0.6), 1.15, 0.8, 0.45); // 张口唱歌
-    pbox(performerHead, 0.034, 0.011, 0.008, sm(0xf4ede2, 0.4), 0, 0.103, 0.108); // 上齿
-    ball(performerHead, 0, 0.21, -0.02, 0.121, hairM, 1.0, 1.04, 0.99);   // 发盖
-    ball(performerHead, 0.025, 0.295, 0.045, 0.088, hairM, 1.3, 0.55, 0.85, -0.16); // 侧分刘海
-    ball(performerHead, -0.055, 0.27, 0.02, 0.08, hairM, 1.15, 0.6, 0.9, 0.22);
-    ball(performerHead, 0.085, 0.235, -0.01, 0.072, hairM, 0.7, 0.95, 0.9); // 鬓侧
-    ball(performerHead, -0.085, 0.235, -0.01, 0.072, hairM, 0.7, 0.95, 0.9);
+    pbox(performerGuitar, 0.085, 0.095, 0.008, chrome, -0.295, 0, 0.028); // 琴桥底板
+    for (var si = 0; si < 6; si++) pbox(performerGuitar, 0.016, 0.011, 0.012, chrome, -0.29, (si - 2.5) * 0.0105, 0.036); // 琴鞍
+    tube(performerGuitar, [[-0.27, -0.045, 0.035], [-0.2, -0.085, 0.055], [-0.13, -0.095, 0.06]], 0.004, chrome); // 摇把
+    ball(performerGuitar, -0.125, -0.096, 0.06, 0.009, pickupM, 1.5, 0.8, 0.8);
+    [[-0.19, -0.115], [-0.245, -0.135], [-0.3, -0.14]].forEach(function (kn) { // 音量/音色旋钮
+      var knob = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.016, 0.016, 20), sm(0xd8d2c4, 0.55));
+      knob.position.set(kn[0], kn[1], 0.032); knob.rotation.x = Math.PI / 2; performerGuitar.add(knob);
+      pbox(performerGuitar, 0.003, 0.013, 0.003, sm(0x333333, 0.6), kn[0], kn[1] + 0.008, 0.041);
+    });
+    pbox(performerGuitar, 0.045, 0.006, 0.004, sm(0x111116, 0.6), -0.135, -0.105, 0.027, 0, 0, -0.5); // 档位开关槽
+    ball(performerGuitar, -0.128, -0.098, 0.038, 0.008, pickupM, 0.8, 0.8, 1.3);
+    var jack = ball(performerGuitar, -0.36, -0.115, 0.024, 0.026, chrome, 1.25, 0.75, 0.32, 0.6); // 输出插口
+    jack.rotation.x = 0.15;
+    // 琴颈 + 指板 + 品丝 + 品记
+    var neckShape = new THREE.Shape();
+    neckShape.moveTo(0.03, 0.031); neckShape.lineTo(0.705, 0.0225); neckShape.lineTo(0.705, -0.0225); neckShape.lineTo(0.03, -0.031); neckShape.closePath();
+    var fretboard = new THREE.Mesh(new THREE.ExtrudeGeometry(neckShape, { depth: 0.009, bevelEnabled: false }), darkWood);
+    fretboard.position.z = 0.02; performerGuitar.add(fretboard);
+    var neckBack = new THREE.Mesh(new THREE.ExtrudeGeometry(neckShape, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.004, bevelSegments: 2 }), sm(0x8a6a4a, 0.55));
+    neckBack.position.z = -0.004; performerGuitar.add(neckBack);
+    var scaleLen = 0.99; // 有效弦长（琴桥 -0.29 到琴枕 0.70）
+    for (var fr = 1; fr <= 19; fr++) {
+      var fx2 = 0.70 - scaleLen * (1 - Math.pow(2, -fr / 12));
+      if (fx2 < 0.045) break;
+      var fw = 0.045 + (0.70 - fx2) * 0.026;
+      pbox(performerGuitar, 0.0018, fw, 0.0035, chrome, fx2, 0, 0.0305);
+      if ([3, 5, 7, 9, 15, 17].indexOf(fr) >= 0 || fr === 12) {
+        var fxPrev = 0.70 - scaleLen * (1 - Math.pow(2, -(fr - 1) / 12));
+        var dotX = (fx2 + fxPrev) / 2;
+        (fr === 12 ? [-0.011, 0.011] : [0]).forEach(function (dy) {
+          var dot = new THREE.Mesh(new THREE.CylinderGeometry(0.0038, 0.0038, 0.002, 12), pickupM);
+          dot.position.set(dotX, dy, 0.0295); dot.rotation.x = Math.PI / 2; performerGuitar.add(dot);
+        });
+      }
+    }
+    pbox(performerGuitar, 0.006, 0.046, 0.007, pickupM, 0.703, 0, 0.031); // 琴枕
+    var hsShape = new THREE.Shape(); // 琴头
+    hsShape.moveTo(0.705, 0.024);
+    hsShape.bezierCurveTo(0.76, 0.042, 0.83, 0.045, 0.875, 0.028);
+    hsShape.bezierCurveTo(0.895, 0.012, 0.885, -0.012, 0.855, -0.02);
+    hsShape.bezierCurveTo(0.8, -0.032, 0.745, -0.026, 0.705, -0.024);
+    hsShape.closePath();
+    var headstock = new THREE.Mesh(new THREE.ExtrudeGeometry(hsShape, { depth: 0.016, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2, curveSegments: 16 }),
+      sm(0xc9d1dd, 0.34, 0.65, { envMap: envTex, envMapIntensity: 0.95 }));
+    headstock.position.z = 0.004; performerGuitar.add(headstock);
+    for (var ti = 0; ti < 6; ti++) { // 弦钮：弦柱 + 背后旋钮
+      var tx = 0.735 + ti * 0.026, ty = 0.028 - ti * 0.004;
+      var post = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.02, 10), chrome);
+      post.position.set(tx, ty, 0.026); post.rotation.x = Math.PI / 2; performerGuitar.add(post);
+      ball(performerGuitar, tx, ty - 0.004, -0.012, 0.011, pickupM, 1.25, 0.75, 0.4);
+    }
+    for (var gi = 0; gi < 6; gi++) { // 六根琴弦：琴桥→琴枕→弦钮，粗细递减
+      var gyB = (gi - 2.5) * 0.0105, gyN = (gi - 2.5) * 0.0072;
+      strut(performerGuitar, -0.29, gyB, 0.043, 0.70, gyN, 0.037, 0.0008 + gi * 0.00022, chrome);
+      strut(performerGuitar, 0.70, gyN, 0.037, 0.735 + gi * 0.026, 0.028 - gi * 0.004, 0.03, 0.0008 + gi * 0.00022, chrome);
+    }
+    [[-0.505, 0], [0.0, 0.185]].forEach(function (sb) { // 背带钉
+      var btn = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.014, 12), chrome);
+      btn.position.set(sb[0], sb[1], 0); btn.rotation.z = Math.PI / 2; performerGuitar.add(btn);
+    });
+    /* ---- 头：平滑脸型 + 少细节五官 + 侧分扫起发型（支点在耳部高度） ----
+       头骨由球体逐顶点塑形：额头平、颧骨与下颌角有宽度、下巴收分；
+       五官只做柔和的形——微闭的深色杏眼（唱歌时本就半闭）、粗直眉、单根鼻梁、柔唇，
+       全部贴面嵌入，没有眼白虹膜睫毛牙齿，也没有单独活动的下颌。 */
+    performerHead = new THREE.Group(); performerHead.position.set(0, 1.646, 0.004); upper.add(performerHead);
+    function prof(pts, t) { // 分段平滑插值（pts 按 t 升序）
+      if (t <= pts[0][0]) return pts[0][1];
+      for (var i = 1; i < pts.length; i++) {
+        if (t <= pts[i][0]) {
+          var f = (t - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]);
+          f = f * f * (3 - 2 * f);
+          return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f;
+        }
+      }
+      return pts[pts.length - 1][1];
+    }
+    function gauss(v, c, w) { var d = (v - c) / w; return Math.exp(-d * d); }
+    var headGeo = new THREE.SphereGeometry(1, 56, 40);
+    (function shapeHead() {
+      var pos = headGeo.attributes.position;
+      var widthP = [[-1, 0.38], [-0.86, 0.63], [-0.68, 0.87], [-0.45, 0.95], [-0.15, 0.99], [0.18, 1.0], [0.5, 0.97], [0.8, 0.88], [1, 0.55]];
+      var frontP = [[-1, 0.55], [-0.85, 0.95], [-0.6, 0.96], [-0.3, 0.99], [0, 1.0], [0.35, 0.99], [0.65, 0.94], [1, 0.6]];
+      var backP = [[-1, 0.55], [-0.6, 0.95], [0, 1.05], [0.6, 1.0], [1, 0.6]];
+      for (var i = 0; i < pos.count; i++) {
+        var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        var px = x * 0.086 * prof(widthP, y);
+        var py = 0.016 + y * 0.118;
+        var pz = (z >= 0 ? Math.pow(z, 0.8) * 0.086 * prof(frontP, y)
+                         : -Math.pow(-z, 0.9) * 0.094 * prof(backP, y)) - 0.006;
+        if (z > 0) { // 面部起伏只用毫米级的柔和位移
+          pz += 0.0035 * gauss(py, 0.052, 0.016) * gauss(px, 0, 0.05); // 眉弓
+          pz -= 0.004 * gauss(Math.abs(px), 0.033, 0.02) * gauss(py, 0.028, 0.014); // 眼窝微凹
+          pz += 0.007 * gauss(px, 0, 0.028) * gauss(py, -0.088, 0.02); // 下巴前送
+          pz += 0.002 * gauss(px, 0, 0.03) * gauss(py, -0.056, 0.016); // 唇部底座
+          // 鼻子直接长在脸面上：鼻根微凹、鼻梁隆起、鼻尖最前、鼻翼底座收回，单张曲面无拼缝
+          var noseH = [[-0.045, 0], [-0.03, 0.007], [-0.014, 0.02], [0.01, 0.011], [0.035, 0.004], [0.06, 0]];
+          var noseW = [[-0.045, 0.02], [-0.028, 0.018], [-0.014, 0.0135], [0.01, 0.01], [0.06, 0.0085]];
+          pz += prof(noseH, py) * gauss(px, 0, prof(noseW, py));
+        }
+        px += (px >= 0 ? 1 : -1) * 0.004 * gauss(Math.abs(px), 0.066, 0.02) * gauss(py, -0.052, 0.026); // 下颌角
+        pos.setXYZ(i, px, py, pz);
+      }
+      headGeo.computeVertexNormals();
+    })();
+    performerHead.add(new THREE.Mesh(headGeo, skinFace));
+    [[1], [-1]].forEach(function (s) { // 耳：一整块贴面耳廓，不做内耳细节
+      ball(performerHead, s[0] * 0.08, 0.012, -0.004, 0.025, skin, 0.34, 0.78, 0.48);
+    });
+    ball(performerHead, -0.086, 0.014, 0.0, 0.0075, sm(0x14161c, 0.4, 0.3), 0.55, 0.8, 0.8); // 右耳返听
+    // 眉：粗直、眉尾收细（他的眉形），贴面扁管
+    [[1], [-1]].forEach(function (s) {
+      tube(performerHead, [[s[0] * 0.011, 0.054, 0.0745], [s[0] * 0.03, 0.0575, 0.0735],
+        [s[0] * 0.047, 0.0565, 0.0665], [s[0] * 0.057, 0.052, 0.0565]], 0.003, hairDark, 16);
+    });
+    // 眼：微闭的深色杏眼，贴面嵌入——远看是眼神，近看不吓人
+    [[1], [-1]].forEach(function (s) {
+      ball(performerHead, s[0] * 0.0325, 0.029, 0.0695, 0.011, sm(0x38241a, 0.4, 0, { envMap: envTex, envMapIntensity: 0.45 }),
+        1.42, 0.42, 0.34, s[0] * 0.1);
+      tube(performerHead, [[s[0] * 0.02, 0.0345, 0.0735], [s[0] * 0.034, 0.037, 0.0725], [s[0] * 0.047, 0.0355, 0.066]],
+        0.0013, sm(0xa67c5c, 0.7), 10); // 上眼睑褶（肤色阴影，不画睫毛）
+    });
+    // 口：柔唇 + 一道微张的唇缝（动画只让唇缝极轻微开合，下颌不动）
+    ball(performerHead, 0, -0.052, 0.0615, 0.013, sm(0xa5715f, 0.55, 0, { envMap: envTex, envMapIntensity: 0.3 }), 1.8, 0.34, 0.42); // 上唇
+    ball(performerHead, 0, -0.061, 0.061, 0.0125, sm(0xab7a66, 0.55, 0, { envMap: envTex, envMapIntensity: 0.3 }), 1.62, 0.42, 0.46); // 下唇
+    performerMouth = ball(performerHead, 0, -0.0565, 0.0635, 0.011, sm(0x5f342a, 0.6), 1.7, 0.22, 0.36); // 唇缝
+    /* 发型：整块塑形发体——分缝在他左侧（+x），刘海向右横扫并向上蓬起，
+       两侧与后脑收短贴合；发际线是斜的，不再是齐刘海碗盖。发丝只靠低对比纹理。 */
+    var hairGeo = new THREE.SphereGeometry(1, 72, 52);
+    (function shapeHair() {
+      var pos = hairGeo.attributes.position;
+      for (var i = 0; i < pos.count; i++) {
+        var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        var px = x * 0.091, py = 0.045 + y * 0.098, pz = -0.01 + z * 0.1;
+        py += 0.024 * gauss(y, 0.65, 0.45) * gauss(z, 0.25, 0.55); // 前额上方蓬起
+        if (z < -0.3) py -= 0.032 * gauss(z, -0.8, 0.5) * gauss(y, 0, 0.5); // 后脑发脚向下收，不是一条横切边
+        px -= 0.012 * Math.max(0, y) * (z > -0.2 ? 1 : 0.4); // 顶部向扫的方向偏
+        if (Math.abs(x) > 0.55 && py < 0.06) px *= 0.92; // 两侧收短贴合
+        py += 0.012 * gauss(Math.abs(x), 1, 0.35) * gauss(y, 0, 0.4); // 两侧发脚抬高露耳
+        if (z > 0.25) { // 刘海在扫向侧向前垂出一点厚度，不是贴头皮的一条线
+          var bulge = gauss(py, 0.095, 0.04) * Math.min(1, Math.max(0, (0.03 - px) / 0.09));
+          pz += 0.014 * bulge; py -= 0.006 * bulge;
+        }
+        if (z > 0.15) { // 发际线：分缝侧高、扫向侧低的斜线，带轻微波浪；线下发体收进头内
+          var hl = 0.092 + 0.42 * px + 0.003 * Math.sin(px * 85 + 1.2);
+          var t = Math.min(1, Math.max(0, (py - (hl - 0.035)) / 0.035));
+          t = t * t * (3 - 2 * t);
+          pz = pz * (0.4 + 0.6 * t);
+          px = px * (0.82 + 0.18 * t);
+        }
+        pos.setXYZ(i, px, py, pz);
+      }
+      hairGeo.computeVertexNormals();
+    })();
+    performerHead.add(new THREE.Mesh(hairGeo, hairM));
     // 舞台光：背后红色轮廓光 + 正面暖光，把人从大屏前托出来
     var rim = new THREE.PointLight(0xff5a3c, 1.6, 0, 0); rim.position.set(0.9, 2.3, -1.5); performer.add(rim);
-    var faceLight = new THREE.PointLight(0xffe3c2, 1.05, 0, 0);
+    var faceLight = new THREE.PointLight(0xffe3c2, 0.95, 0, 0);
     faceLight.position.set(PERFORMER.x - 2.6, STAGE.deckY + 2.5, 2.3); stageGroup.add(faceLight);
+    var fillLight = new THREE.PointLight(0xbfd0ff, 0.32, 0, 0); // 观众席方向的冷色补光，勾出面部立体感
+    fillLight.position.set(PERFORMER.x - 3.2, STAGE.deckY + 1.9, -2.4); stageGroup.add(fillLight);
   })();
   performer.position.set(PERFORMER.x, STAGE.deckY, PERFORMER.z);
   performer.rotation.y = -Math.PI / 2; // 面朝观众席（西）
   stageGroup.add(performer);
-  // 麦克风架：话筒头凑到嘴边（歌手抱吉他边弹边唱）
-  stageGroup.add(barBetween(
-    new THREE.Vector3(PERFORMER.x - 0.58, STAGE.deckY + 0.02, PERFORMER.z - 0.20),
-    new THREE.Vector3(PERFORMER.x - 0.30, STAGE.deckY + 1.50, PERFORMER.z - 0.07), 0.016));
-  var micBase = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.035, 20), mat(0x14161c, 0.5, 0.4, { fog: false }));
-  micBase.position.set(PERFORMER.x - 0.58, STAGE.deckY + 0.018, PERFORMER.z - 0.20); stageGroup.add(micBase);
-  var micBody = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.20, 14), mat(0x1c1f26, 0.45, 0.5, { fog: false }));
-  micBody.position.set(PERFORMER.x - 0.26, STAGE.deckY + 1.53, PERFORMER.z - 0.045);
-  micBody.rotation.z = 1.12; micBody.rotation.y = 0.18; stageGroup.add(micBody);
-  var micGrille = new THREE.Mesh(new THREE.SphereGeometry(0.047, 18, 14), mat(0x3a3f4a, 0.85, 0.25, { fog: false }));
-  micGrille.position.set(PERFORMER.x - 0.175, STAGE.deckY + 1.565, PERFORMER.z - 0.028);
-  micGrille.scale.set(1.15, 0.95, 0.95); stageGroup.add(micGrille);
+  // 麦克风：立杆 + 斜臂，话筒头凑到嘴边（歌手抱吉他边弹边唱），带线缆垂落
+  (function buildMic() {
+    function mm(color, rough, metal, extra) {
+      var e = { fog: false }; if (extra) for (var k in extra) e[k] = extra[k];
+      return mat(color, rough, metal || 0, e);
+    }
+    var standM = mm(0x1c1f26, 0.52, 0.35);
+    var baseX = PERFORMER.x - 0.52, baseZ = PERFORMER.z - 0.18;
+    var micBase = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.175, 0.032, 28), standM);
+    micBase.position.set(baseX, STAGE.deckY + 0.016, baseZ); stageGroup.add(micBase);
+    stageGroup.add(barBetween(new THREE.Vector3(baseX, STAGE.deckY + 0.03, baseZ),
+      new THREE.Vector3(baseX, STAGE.deckY + 1.34, baseZ), 0.0145)); // 立杆
+    var clutch = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.07, 14), standM); // 斜臂锁扣
+    clutch.position.set(baseX, STAGE.deckY + 1.34, baseZ); stageGroup.add(clutch);
+    var knob = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.028, 12), standM);
+    knob.position.set(baseX, STAGE.deckY + 1.34, baseZ - 0.045); knob.rotation.x = Math.PI / 2; stageGroup.add(knob);
+    stageGroup.add(barBetween(new THREE.Vector3(baseX + 0.07, STAGE.deckY + 1.28, baseZ + 0.02),
+      new THREE.Vector3(PERFORMER.x - 0.315, STAGE.deckY + 1.52, PERFORMER.z - 0.055), 0.0115)); // 斜臂
+    var counter = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.09, 12), standM); // 配重尾
+    counter.position.set(baseX + 0.1, STAGE.deckY + 1.255, baseZ + 0.028); counter.rotation.z = 1.05; stageGroup.add(counter);
+    // 话筒本体：网罩朝向嘴部，筒身斜向下前方
+    var mic = new THREE.Group();
+    mic.position.set(PERFORMER.x - 0.205, STAGE.deckY + 1.605, PERFORMER.z - 0.028);
+    mic.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0.82, 0.42, 0.1).normalize());
+    stageGroup.add(mic);
+    var gc = makeCanvas(128, 128), gx = gc.getContext('2d'); // 网罩编织孔纹理
+    gx.fillStyle = '#333945'; gx.fillRect(0, 0, 128, 128);
+    for (var gy = 0; gy < 128; gy += 5) for (var gxx = 0; gxx < 128; gxx += 5) {
+      gx.fillStyle = ((gxx + gy) / 5) % 2 ? 'rgba(0,0,0,0.55)' : 'rgba(210,220,235,0.20)';
+      gx.beginPath(); gx.arc(gxx + 2.5, gy + 2.5, 1.7, 0, 6.3); gx.fill();
+    }
+    var grilleTex = new THREE.CanvasTexture(gc);
+    if ('colorSpace' in grilleTex && THREE.SRGBColorSpace) grilleTex.colorSpace = THREE.SRGBColorSpace;
+    grilleTex.wrapS = grilleTex.wrapT = THREE.RepeatWrapping; grilleTex.repeat.set(6, 3);
+    var grille = new THREE.Mesh(new THREE.SphereGeometry(0.047, 26, 20),
+      mm(0xffffff, 0.82, 0.25, { map: grilleTex, bumpMap: grilleTex, bumpScale: 0.8 }));
+    grille.scale.set(1, 1.18, 1); grille.position.y = 0.028; mic.add(grille);
+    var ring = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.042, 0.016, 22), mm(0x8f97a6, 0.3, 0.85));
+    ring.position.y = -0.026; mic.add(ring);
+    var micBody = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.0215, 0.175, 20), mm(0x171a21, 0.46, 0.45));
+    micBody.position.y = -0.12; mic.add(micBody);
+    var band = new THREE.Mesh(new THREE.CylinderGeometry(0.0268, 0.0268, 0.011, 20), mm(0x7a1420, 0.45, 0.3));
+    band.position.y = -0.075; mic.add(band);
+    var xlr = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.035, 12), mm(0x3a3f4a, 0.4, 0.7));
+    xlr.position.y = -0.222; mic.add(xlr);
+    var clip = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.008, 10, 22, 4.2), standM); // 话筒夹
+    clip.position.y = -0.135; clip.rotation.set(Math.PI / 2, 0, 2.2); mic.add(clip);
+    // 线缆：从话筒尾垂下，沿斜臂与立杆落到地面盘起
+    var cablePts = [
+      [PERFORMER.x - 0.385, STAGE.deckY + 1.512, PERFORMER.z - 0.05],
+      [PERFORMER.x - 0.42, STAGE.deckY + 1.34, PERFORMER.z - 0.09],
+      [baseX + 0.03, STAGE.deckY + 1.18, baseZ + 0.035],
+      [baseX + 0.025, STAGE.deckY + 0.62, baseZ + 0.04],
+      [baseX + 0.06, STAGE.deckY + 0.1, baseZ + 0.09],
+      [baseX - 0.05, STAGE.deckY + 0.018, baseZ + 0.22],
+      [baseX - 0.22, STAGE.deckY + 0.018, baseZ + 0.3]
+    ].map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); });
+    var cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts), 48, 0.006, 7), mm(0x101216, 0.75));
+    stageGroup.add(cable);
+  })();
   var piano = new THREE.Group();
   var pbody = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 1.05), mat(0x05060a, 0.25, 0.3)); pbody.position.y = 0.72; piano.add(pbody);
   var plid = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 1.0), mat(0x05060a, 0.25, 0.3));
@@ -1691,7 +2638,7 @@
     x.font = '700 27px "Noto Sans SC",sans-serif'; x.fillStyle = '#ffb59d';
     x.fillText('THE BEST PLACE II', 256, 152);
     x.font = '500 21px "Noto Sans SC",sans-serif'; x.fillStyle = 'rgba(255,222,200,0.9)';
-    x.fillText('王力宏 · HAMILTON · 12.09', 256, 192);
+    x.fillText(CITY === 'ny' ? '王力宏 · BROOKLYN · 12.12' : '王力宏 · HAMILTON · 12.09', 256, 192);
     jumboTex.needsUpdate = true;
   }
   (function jumbotron() {
@@ -1902,15 +2849,15 @@
   /* 手机端：选座位/座位数据移进底部视角控制栏，右上角只留分享座位卡；桌面端移回右上角 */
   var topBtnsEl = document.querySelector('.topbtns');
   var panelBtnRow = document.getElementById('panelBtnRow');
-  var shareBtnTopEl = document.getElementById('shareBtnTop');
+  var setlistBtnEl = document.getElementById('setlistBtn');
   var mobileMq = window.matchMedia('(max-width: 760px)');
   function placePanelBtns() {
     if (mobileMq.matches) {
       panelBtnRow.appendChild(customBtn);
       panelBtnRow.appendChild(infoBtn);
     } else {
-      topBtnsEl.insertBefore(customBtn, shareBtnTopEl);
-      topBtnsEl.insertBefore(infoBtn, shareBtnTopEl);
+      topBtnsEl.insertBefore(customBtn, setlistBtnEl);
+      topBtnsEl.insertBefore(infoBtn, setlistBtnEl);
     }
   }
   placePanelBtns();
@@ -1960,16 +2907,29 @@
   }
   function buildSecOptions(sel) {
     addPlaceholder(sel, '请选择区');
-    var g1 = document.createElement('optgroup'); g1.label = '看台区（104–118）';
-    ['104', '105', '106', '107', '108', '109', '110', '111', '112', '113', '114', '115', '116', '117', '118'].forEach(function (k) {
-      var o = document.createElement('option'); o.value = k; o.textContent = k + '区'; g1.appendChild(o);
-    });
-    sel.appendChild(g1);
-    var g2 = document.createElement('optgroup'); g2.label = '内场与包厢';
-    ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'J', '115A', '116A', '117A'].forEach(function (k) {
-      var o = document.createElement('option'); o.value = k; o.textContent = SECTIONS[k].label; g2.appendChild(o);
-    });
-    sel.appendChild(g2);
+    function addGroup(label, keys, labelOf) {
+      var g = document.createElement('optgroup'); g.label = label;
+      keys.forEach(function (k) {
+        var o = document.createElement('option'); o.value = k; o.textContent = labelOf(k); g.appendChild(o);
+      });
+      sel.appendChild(g);
+    }
+    if (CITY === 'ny') {
+      addGroup('内场（F1–F9）', ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9'],
+        function (k) { return SECTIONS_NY[k].label; });
+      addGroup('下层看台内圈',
+        ['1', '3', '4', '6', '7', '8', '9', '10', '12', '13', '15', '16', '17', '19', '20', '22', '23', '24', '25', '26', '28', '29', '31'],
+        function (k) { return k + '区'; });
+      addGroup('外圈 100 区',
+        ['102', '104', '105', '106', '107', '108', '109', '110', '111', '112', '114', '115', '117', '118', '120', '121', '122', '123', '124', '125', '126', '127', '128', '129'],
+        function (k) { return k + '区'; });
+    } else {
+      addGroup('看台区（104–118）',
+        ['104', '105', '106', '107', '108', '109', '110', '111', '112', '113', '114', '115', '116', '117', '118'],
+        function (k) { return k + '区'; });
+      addGroup('内场与包厢', ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'J', '115A', '116A', '117A'],
+        function (k) { return SECTIONS_TORONTO[k].label; });
+    }
   }
   function fillRowsEl(secKey, rowEl, curRow) {
     var sec = SECTIONS[secKey];
@@ -2064,6 +3024,8 @@
     closeWelcome();
   });
   document.getElementById('skipBtn').addEventListener('click', closeWelcome);
+  document.getElementById('cityNyBtn').addEventListener('click', function () { applyCity('ny'); });
+  document.getElementById('cityTorontoBtn').addEventListener('click', function () { applyCity('toronto'); });
   syncWelcome();
 
 
@@ -2152,7 +3114,7 @@
     ctx.textAlign = 'center'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     ctx.font = '700 40px "Noto Sans SC","PingFang SC",sans-serif';
     ctx.fillStyle = '#ffb340';
-    ctx.fillText('王力宏 12/9 · TD Coliseum Hamilton', W / 2, 942);
+    ctx.fillText(CITY === 'ny' ? '王力宏 12/12 · Barclays Center Brooklyn' : '王力宏 12/9 · TD Coliseum Hamilton', W / 2, 942);
     var seatText = seatLabel();
     fitFont(ctx, seatText, '900', 68, 880);
     ctx.fillStyle = '#ffffff';
@@ -2263,7 +3225,7 @@
   ];
   LABELS.forEach(function (l) {
     var d = document.createElement('div');
-    d.className = 'lbl lbl-' + l.key; // 手机端靠 key 类隐藏主舞台/延伸台/侧屏标签（见 CSS）
+    d.className = 'lbl lbl-' + l.key; // 手机端靠 key 类把主舞台/延伸台/侧屏收成小 pill（见 CSS）
     d.innerHTML = '<span class="tag">' + l.name + '</span><span class="dist"></span>';
     labelsEl.appendChild(d); l.el = d; l.distEl = d.querySelector('.dist');
   });
@@ -2287,6 +3249,72 @@
       l.distEl.textContent = '约 ' + Math.round(camera.position.distanceTo(l.p)) + ' 米';
     });
   }
+
+  /* ---------- 城市切换：纽约（默认）/ 多伦多（已结束） ----------
+     登陆界面选定城市后，全站切到该城场馆数据：选座器、3D 内场座椅与
+     人群、延伸台长度、定位图、信息面板、座位卡与大屏日期同步切换。
+     多伦多站数据与画面保持原样。 */
+  var torontoBasisHTML = document.getElementById('basisText').innerHTML;
+  var torontoCustomNote = document.getElementById('customNote').textContent;
+  var NY_BASIS_HTML =
+    '模拟依据：Barclays Center 本场 Ticketmaster 座位图（舞台设在西端、延伸台向东伸入内场中央；' +
+    '内场 F1–F9 排数与座位数按 Ticketmaster 悬停逐区核实建模：F1 16 排 × 12 座、F2 3 排 × 20 座、' +
+    'F3 16 排 × 12 座、F4 11 排 × 12 座、F5 11 排 × 20 座、F6 11 排 × 12 座、F7 10 排 × 12 座、' +
+    'F8 10 排 × 20 座、F9 10 排 × 12 座，每区第 1 排都在西端贴舞台、排向东递增；1 号方向：' +
+    'F1/F4/F7 在南端，F2/F3/F5/F8 在北端，F6/F7/F9 的 1 号方向为对称推断、未单独悬停核实；' +
+    'F8 东侧 MIX 为调音台位置，不是座位区、不可选取）。下层看台内圈（1、3、4、6、7、8、9、10、12、13、' +
+    '15、16、17、19、20、22、23、24、25、26、28、29、31）排数按 SeatGeek/Ticketmaster 实测建模' +
+    '（±1 排误差）：北侧 3/4/6/7/8/9/12/13 区 18 排、10 区 17 排，南侧 20/22/23/24/25/26/28/29 区 14 排，' +
+    '东侧 15 区 15 排、17 区 14 排，舞台旁 1/31 区各仅 3 排 × 约 25 座；中排座位数为地图点数、' +
+    '锥形/斜向区为近似值。16 区未直接核实（SeatGeek 全灰、0 listings、被 16WC/Baseline Club 遮挡），排数按邻区推断' +
+    '15 排；19 区未直接数到，按南侧统一 14 排推断。外圈 100 区中仅 109、110、111、115、117、121、122、124 区' +
+    '有在售票可数、已按 SeatGeek 逐区核实（最高排均为 9 排，中排座位数按数图修正）；其余 16 区（102、104、105、' +
+    '106、107、108、112、114、118、120、123、125、126、127、128、129）无在售票、未逐区核实，保持按场馆座位指南' +
+    '建模（约至 9 排），每排座位数为模拟估算。' +
+    '另有轮椅排 19W（19WC）未建模；上层 200 区与舞台后方 MODELO BRIDGE 不是可选座位视角、本版不建模。' +
+    '舞台搭建细节（延伸台、屏幕）按场馆标准演唱会配置模拟，实际制作以现场为准。';
+  var NY_CUSTOM_NOTE =
+    '视角取所选座位与下一号连座的正中（选到最后一号时取单座）。内场每区第 1 排在西端贴舞台、排向东递增；' +
+    'F1/F4/F7 的 1 号在南端，F2/F3/F5/F6/F8/F9 的 1 号在北端（F6/F7/F9 为对称推断）。看台座位号按模拟布局自舞台侧一端起数。';
+  function applyCity(city) {
+    CITY = city;
+    var ny = city === 'ny';
+    SECTIONS = ny ? SECTIONS_NY : SECTIONS_TORONTO;
+    state.sec = null; state.row = null; state.seat = null; // 换城市后重新选座，不沿用上一城座位
+    THRUST.tipX = ny ? 13.6 : 10; // 纽约延伸台尽头在 F2 西侧（座位图），多伦多在 B 区东侧
+    var deckW = STAGE.frontX - THRUST.tipX + 3;
+    thrustDeckMesh.scale.x = deckW / (STAGE.frontX - 10 + 3);
+    thrustDeckMesh.position.x = (STAGE.frontX + THRUST.tipX) / 2 + 0.5;
+    bStageMesh.position.x = THRUST.tipX;
+    thrustSpot.position.x = THRUST.tipX + 7; // 追光跟随本城延伸台尽头
+    thrustSpot.target.position.x = THRUST.tipX;
+    torontoFloorGroup.visible = !ny;
+    nyFloorGroup.visible = ny;
+    nyBowlGroup.visible = ny;
+    curtainMesh.visible = !ny;
+    document.title = ny ? '王力宏 12/12 · 纽约座位视角模拟' : '王力宏 12/9 · 座位视角模拟';
+    document.getElementById('welcomeEvent').textContent = ny
+      ? '王力宏 LEEHOM WANG · BARCLAYS CENTER · 2026年12月12日'
+      : '王力宏 LEEHOM WANG · TD COLISEUM · 2026年12月9日';
+    document.getElementById('eventLine').innerHTML = ny
+      ? '<span class="event-full">王力宏 LEEHOM WANG · BARCLAYS CENTER, BROOKLYN · 2026年12月12日</span><span class="event-short">王力宏 · BARCLAYS CENTER · 12月12日</span>'
+      : '<span class="event-full">王力宏 LEEHOM WANG · TD COLISEUM, HAMILTON · 2026年12月9日</span><span class="event-short">王力宏 · TD COLISEUM · 12月9日</span>';
+    document.getElementById('basisText').innerHTML = ny ? NY_BASIS_HTML : torontoBasisHTML;
+    document.getElementById('customNote').textContent = ny ? NY_CUSTOM_NOTE : torontoCustomNote;
+    document.getElementById('cityNyBtn').setAttribute('aria-pressed', ny ? 'true' : 'false');
+    document.getElementById('cityTorontoBtn').setAttribute('aria-pressed', ny ? 'false' : 'true');
+    secSel.innerHTML = ''; buildSecOptions(secSel);
+    wSecSel.innerHTML = ''; buildSecOptions(wSecSel);
+    syncSeatSelects(); syncWelcome();
+    renderInfo(); drawLocator(); computeViews(); buildOwnRow(); refreshCrowd();
+    ledBaseReady = false; drawLED(0); drawJumbo(); // 大屏/吊屏城市与日期跟随所选城市
+    LABELS.forEach(function (l) {
+      if (l.key === 'thrust') l.p.x = THRUST.tipX;
+      if (l.key === 'screen') l.el.querySelector('.tag').textContent = ny ? '侧屏（北侧）' : '侧屏（南侧）';
+    });
+    goView('stage');
+  }
+  applyCity('ny'); // 默认纽约站：多伦多站已结束，只在登陆界面保留次要选项
 
   /* ---------- 尺寸与主循环 ---------- */
   window.addEventListener('resize', function () {
@@ -2318,13 +3346,31 @@
       camera.lookAt(camPos.clone().add(dir));
 
       if (!reduced) {
-        performer.position.y = STAGE.deckY + Math.abs(Math.sin(t * 1.4)) * 0.018; // 随节拍轻点，脚不离台面太多
-        performer.rotation.y = -Math.PI / 2 + Math.sin(t * 0.45) * 0.17; // 面朝观众席，左右转身照顾两侧
-        performerHead.rotation.x = -0.07 + Math.sin(t * 1.4) * 0.055; // 仰头唱 + 点头
-        performerHead.rotation.z = Math.sin(t * 0.7) * 0.05;
-        performerMouth.scale.y = 0.62 + (Math.sin(t * 3.1) * 0.5 + 0.5) * 0.5; // 口型开合
-        strumArm.rotation.z = Math.sin(t * 5.6) * 0.11; // 扫弦
-        performerGuitar.rotation.z = 0.62 + Math.sin(t * 1.4) * 0.022;
+        // 演出律动：脚贴地，上半身随节拍摇摆/前倾/扭转，头与话筒保持距离
+        performer.rotation.y = -Math.PI / 2 + Math.sin(t * 0.45) * 0.15 + Math.sin(t * 0.13 + 1.2) * 0.05; // 面朝观众席，左右转身照顾两侧
+        performer.position.z = PERFORMER.z + Math.sin(t * 1.4) * 0.018; // 重心左右转移
+        performerUpper.position.y = 0.95 + Math.abs(Math.sin(t * 1.4)) * 0.012 - 0.006; // 随节拍轻点（髋部起伏，脚不离地）
+        performerUpper.rotation.z = Math.sin(t * 1.4) * 0.028;
+        performerUpper.rotation.x = 0.035 + Math.sin(t * 2.8 + 0.5) * 0.012; // 向观众前倾
+        performerUpper.rotation.y = Math.sin(t * 0.7 + 0.4) * 0.05;
+        performerHead.rotation.x = -0.05 + Math.sin(t * 1.4 + 0.6) * 0.045; // 仰头唱 + 点头
+        performerHead.rotation.y = Math.sin(t * 0.45 + 0.3) * 0.1; // 视线扫过两侧观众
+        performerHead.rotation.z = Math.sin(t * 0.7) * 0.035;
+        var phrase = 0.55 + 0.45 * Math.sin(t * 0.9 + 1.3); // 乐句呼吸：口型有开有收，不是匀速开合
+        var mouthOpen = (0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(t * 3.1), 2)) * phrase;
+        performerMouth.scale.y = 0.2 + mouthOpen * 0.18; // 只有唇缝极轻微开合，下颌与整张脸不动
+        var strumAmp = 0.75 + 0.25 * Math.sin(t * 1.4); // 扫弦强弱随节拍起伏
+        strumShoulder.rotation.z = Math.sin(t * 5.6) * 0.085 * strumAmp; // 肩、肘、腕相位错开，扫弦像真人手腕带动
+        strumShoulder.rotation.x = Math.sin(t * 5.6 + 0.9) * 0.04;
+        strumElbow.rotation.z = Math.sin(t * 5.6 - 0.7) * 0.13 * strumAmp;
+        strumWrist.rotation.z = -0.55 + Math.sin(t * 5.6 - 1.2) * 0.16 * strumAmp;
+        var fretSlide = Math.sin(t * 0.9 + 2) * 0.012; // 左手沿琴颈小幅换把
+        leftHand.position.set(-0.085 + Math.cos(0.62) * fretSlide, 0.125 + Math.sin(0.62) * fretSlide, 0.185);
+        performerGuitar.rotation.z = 0.62 + Math.sin(t * 1.4 + 0.4) * 0.018;
+        performerGuitar.rotation.x = -0.08 + Math.sin(t * 2.8) * 0.01;
+        var breath = 1 + Math.sin(t * 1.1) * 0.008; // 呼吸起伏
+        performerChest.scale.set(1.07 * breath, 1, 0.63 * breath);
+        performerFootR.rotation.x = -Math.max(0, Math.sin(t * 2.8)) * 0.07; // 右脚打拍子
         beams.forEach(function (b) {
           var sway = Math.sin(t * 0.5 + b.userData.phase) * 2.6;
           var to = new THREE.Vector3(16 + sway * 0.4, 1.2, b.userData.baseZ + sway);
@@ -2344,7 +3390,34 @@
     }
   }
   animate();
-})();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSeatView);
+else initSeatView();
+    </script>
+    <script>
+      /* 参考歌单页开关：独立于 3D 初始化，WebGL 不可用时也能打开 */
+      (function () {
+        var btn = document.getElementById('setlistBtn');
+        var page = document.getElementById('setlist');
+        var closeBtn = document.getElementById('setlistClose');
+        var backBtn = document.getElementById('setlistBack');
+        if (!btn || !page || !closeBtn || !backBtn) return;
+        function openSetlist() {
+          page.classList.add('open');
+          page.scrollTop = 0;
+          closeBtn.focus();
+        }
+        function closeSetlist() {
+          page.classList.remove('open');
+          btn.focus();
+        }
+        btn.addEventListener('click', openSetlist);
+        closeBtn.addEventListener('click', closeSetlist);
+        backBtn.addEventListener('click', closeSetlist);
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && page.classList.contains('open')) closeSetlist();
+        });
+      })();
     </script>
   </body>
 </html>
