@@ -1016,16 +1016,21 @@ function initSeatView() {
      Row 13 有票、最大排至少 13，东侧最外列数得约 9–13 条），西侧按 20 排 ×
      中间排约 19 座建模（整侧环观察约 20 条斜排线、中间排约 18–20 座）；
      未核实的区带 note，座位信息里注明「排数/座位数为推断、未逐区核实」。
-     几何：上层在 100 区外圈之后、更高一圈——长边首排 |z|≈34 米、台面高
-     16.9 米（100 区末排约 16.9 米高在 |z|≈37.5 米，上层首排在其上方偏内
-     悬挑，与真实上层看台一致），每排进深 0.75 米、升 0.38 米，22 排末排
-     |z|≈49.8 米、高约 24.9 米，眼高仍在屋顶（27 米）之下。东侧首排
-     x≈-45.6 米、高 17.3 米；西侧舞台两旁首排 x≈44.4 米、高 17 米，
-     视线越过舞台墙（高 11 米）俯视台面。width 随座位数按约 0.47 米/座。 */
-  var NY_UPPER_LONG = { upper: true, tread: 0.75, rowOffset: 26, y0: 16.9, yStep: 0.38 };
-  var NY_UPPER_EAST = { upper: true, tread: 0.75, rowOffset: 18, y0: 17.3, yStep: 0.42,
+     几何：上层在 100 区外圈之后、更高一圈——长边首排 |z|≈38.6 米、台面高
+     17.6 米（在 100 区末排 |z|≈37.5 米之后、台面高出其观众头顶），每排进深
+     0.75 米、升 0.36 米，22 排末排 |z|≈54.3 米、高约 25.2 米，眼高仍在
+     屋顶（27 米）之下。东侧首排 x≈-51.6 米、高 19.2 米；西侧舞台两旁首排
+     x≈44.4 米、高 13.6 米、每排升 0.62 米陡坡，视线越过舞台墙（顶高约
+     9.1 米）俯视台面。width 随座位数按约 0.47 米/座。 */
+  /* 几何经逐区视角核查修正（2026-12-11）：长边/东侧首排移到 100 区外圈末排之后
+     （旧 rowOffset 让甲板前沿悬在外圈末排头顶正前方、fascia 挡住整排视线），
+     首排台面抬高到能越过外圈末排观众头顶；西侧舞台两旁改陡坡（每排升 0.62 米、
+     首排降到 13.6 米），否则看歌手的视线比甲板坡度更陡、会被前方甲板台面截断，
+     且末排眼高仍在屋顶（27 米）之下。甲板网格与人群抽样同步这组数。 */
+  var NY_UPPER_LONG = { upper: true, tread: 0.75, rowOffset: 32, y0: 17.6, yStep: 0.36 };
+  var NY_UPPER_EAST = { upper: true, tread: 0.75, rowOffset: 26, y0: 19.2, yStep: 0.42, // 首排抬高：甲板下沿要让外圈 115/117 末排视线从下方穿过
     note: '排数/座位数为推断、未逐区核实' };
-  var NY_UPPER_WEST = { upper: true, sideStage: true, tread: 0.75, rowOffset: 8, y0: 17, yStep: 0.38,
+  var NY_UPPER_WEST = { upper: true, sideStage: true, tread: 0.75, rowOffset: 8, y0: 13.6, yStep: 0.62,
     note: '排数/座位数为推断、未逐区核实' };
   var NOTE_SEATS_INFERRED = { note: '座位数为推断、未逐区核实' };
   function nyUpper(cx, cz, ox, oz, rows, seats, width, base, extra) {
@@ -1119,10 +1124,10 @@ function initSeatView() {
   var EYE = { sit: SEAT.platformY + 1.18, stand: SEAT.platformY + 1.62 };
   var baseYaw = 1.19; // 概览位置朝舞台方向的 yaw（选座后按座位朝向重算）
 
-  var STAGE = { frontX: 26, backX: 38, halfW: 10, deckY: 1.6, wallX: 37.6, wallH: 11 };
+  var STAGE = { frontX: 26, backX: 38, halfW: 10, deckY: 1.6, wallX: 37.6, wallH: 9.1 };
   var PERFORMER = { x: 29.5, z: 0, y: STAGE.deckY + 1.75 };
-  var THRUST = { tipX: 10, z: 0, deckY: 1.5 };
-  var SCREEN_S = { x: 30, z: 12.5, y: 6.2 };           // 南侧大屏（近）
+  var THRUST = { tipX: 11, z: 0, deckY: 1.25 }; // 台面高 1.25 米：坐姿眼高 1.18 米贴近延伸台时，视线能越过台面看到歌手（1.5 米会把 F2/B 区前排整排挡住）
+  var SCREEN_S = { x: 34.5, z: 10.8, y: 11.6 };          // 侧屏：小屏高挂贴舞台侧后方，不挡角区/外圈/上层看歌手的视线（旧大屏低挂会挡住 3/29/102/104/128/129 区）
   var JUMBO = { x: 0, z: 0, y: 17.2 };                 // 中央吊屏
   var WEST = { x: -FRONT_X, z: 0, y: 8 };              // 对面（西端）看台
 
@@ -1268,7 +1273,7 @@ function initSeatView() {
   function drawLocator() {
     /* 纽约场馆比多伦多大一圈（上层 200 区末排 |z|≈50 米、东侧末排 x≈-55 米），
        缩放放小一档才装得下；多伦多保持原缩放不变 */
-    var S = CITY === 'ny' ? 1.38 : 2, OX = 104, OY = 72; // px = (wx*S + OX), py = (OY - wz*S)（北向上）
+    var S = CITY === 'ny' ? 1.22 : 2, OX = 104, OY = 72; // px = (wx*S + OX), py = (OY - wz*S)（北向上）
     // 纽约内部坐标为真实场馆旋转 180°，定位图翻回真实方位：舞台在左（西）、北向上
     function px(x) { return (((CITY === 'ny' ? -x : x)) * S + OX).toFixed(1); }
     function py(z) { return (OY - (CITY === 'ny' ? -z : z) * S).toFixed(1); }
@@ -1282,8 +1287,8 @@ function initSeatView() {
     var g = '';
     // 看台外圈（纽约含上层 200 区，外框随之放大）
     if (CITY === 'ny') {
-      g += rect(-60, -51, 60, 51, '#101827', 1, '', 16);
-      g += rect(-56, -47, 56, 47, '#0b1120', 1, '', 13);
+      g += rect(-66, -56, 66, 56, '#101827', 1, '', 16);
+      g += rect(-62, -52, 62, 52, '#0b1120', 1, '', 13);
     } else {
       g += rect(-50, -34, 50, 34, '#101827', 1, '', 16);
       g += rect(-46, -30.5, 46, 30.5, '#0b1120', 1, '', 13);
@@ -1475,20 +1480,20 @@ function initSeatView() {
   [-19, -9.5, 0, 9.5, 19].forEach(function (bx, bi) {
     bowlSection(bx, -FRONT_Z, 0, -1, 1, 9, 9.4, bi % 2 ? bowlMat : bowlMat2, nyBowlGroup);
   });
-  bowlSection(24, 11, 0.7, 0.7, 1, 20, 10, bowlMat2, nyBowlGroup);   // 内部东南角（真实西北角 3/4/102 一带）
-  bowlSection(24, -11, 0.7, -0.7, 1, 20, 10, bowlMat, nyBowlGroup);  // 内部东北角（真实西南角 28/29/129 一带）
+  bowlSection(24, 11, 0.7, 0.7, 1, 16, 10, bowlMat2, nyBowlGroup);   // 内部东南角（真实西北角 3/4/102 一带）；只砌到 16 排，再高会挡住外圈 102 区前排与 228 区边座
+  bowlSection(24, -11, 0.7, -0.7, 1, 16, 10, bowlMat, nyBowlGroup);  // 内部东北角（真实西南角 28/29/129 一带）；同上，只砌到 16 排
   bowlSection(38, 0, 1, 0, 1, 20, 17, bowlMat2, nyBowlGroup);        // 舞台后方 1/31 区（真实西端）
   /* 上层 200 区甲板（与 SECTIONS_NY 上层区同一套 dFront/排距/台面高）：
      长边两块 + 东侧一块 + 舞台两侧两块（正后方留空，无 200 区）+ 四角斜接块 */
-  upperDeck(-4, FRONT_Z, 0, 1, 19.88, 22, 0.75, 16.9, 0.38, 74, bowlMat);      // 真实北侧 205–211
-  upperDeck(-1.5, -FRONT_Z, 0, -1, 19.88, 22, 0.75, 16.9, 0.38, 74, bowlMat2); // 真实南侧 221–227
-  upperDeck(-FRONT_X, 0, -1, 0, 13.88, 13, 0.75, 17.3, 0.42, 62, bowlMat);     // 真实东侧 212–220
-  upperDeck(38, -19, 1, 0, 6.38, 20, 0.75, 17, 0.38, 29, bowlMat2);            // 真实西北 202–204
-  upperDeck(38, 19, 1, 0, 6.38, 20, 0.75, 17, 0.38, 29, bowlMat);              // 真实西南 228–230
-  upperDeck(-30, 20, -0.6, 0.8, 16, 16, 0.75, 17, 0.4, 17, bowlMat2);          // 四角斜接（视觉补齐环带）
-  upperDeck(-30, -20, -0.6, -0.8, 16, 16, 0.75, 17, 0.4, 17, bowlMat);
-  upperDeck(30, 22, 0.6, 0.8, 15, 16, 0.75, 17, 0.4, 17, bowlMat);
-  upperDeck(30, -22, 0.6, -0.8, 15, 16, 0.75, 17, 0.4, 17, bowlMat2);
+  upperDeck(-4, FRONT_Z, 0, 1, 24.38, 22, 0.75, 17.6, 0.36, 74, bowlMat);      // 真实北侧 205–211
+  upperDeck(-1.5, -FRONT_Z, 0, -1, 24.38, 22, 0.75, 17.6, 0.36, 74, bowlMat2); // 真实南侧 221–227
+  upperDeck(-FRONT_X, 0, -1, 0, 19.88, 13, 0.75, 19.2, 0.42, 62, bowlMat);     // 真实东侧 212–220
+  upperDeck(38, -19, 1, 0, 6.38, 20, 0.75, 13.6, 0.62, 29, bowlMat2);          // 真实西北 202–204（陡坡，见 NY_UPPER_WEST）
+  upperDeck(38, 19, 1, 0, 6.38, 20, 0.75, 13.6, 0.62, 29, bowlMat);            // 真实西南 228–230
+  upperDeck(-30, 20, -0.6, 0.8, 20, 16, 0.75, 17.7, 0.4, 17, bowlMat2);        // 四角斜接（视觉补齐环带）
+  upperDeck(-30, -20, -0.6, -0.8, 20, 16, 0.75, 17.7, 0.4, 17, bowlMat);
+  upperDeck(30, 22, 0.6, 0.8, 16, 16, 0.75, 16.5, 0.45, 17, bowlMat);
+  upperDeck(30, -22, 0.6, -0.8, 16, 16, 0.75, 16.5, 0.45, 17, bowlMat2);
   // 南侧（z+）：109…104 自西向东
   bowlSection(-21, FRONT_Z, 0, 1, 1, 25, 8.6);
   bowlSection(-12.7, FRONT_Z, 0, 1, 1, 21, 8.6, bowlMat2);
@@ -1507,22 +1512,26 @@ function initSeatView() {
   bowlSection(-FRONT_X, 3.0, -1, 0, 1, 21, 7.6, bowlMat2);
   bowlSection(-FRONT_X, -3.0, -1, 0, 1, 25, 7.6);
   bowlSection(-30.6, -8.6, -0.92, -0.39, 1, 25, 8.4, bowlMat2);
-  // 上层看台（简化环带：南/北/西三块高台阶）
-  function upperBand(cx, cz, ox, oz, width) {
+  /* 上层看台简化环带（多伦多专属背景：南/北/西三块高台阶，纽约站有自己的
+     200 区甲板、整组隐藏）。前沿退到下层最深排之后（104/118 区 27 排座位
+     |z|≈36.7、西端 25 排 x≈-52.5）：旧位置 |z|=33.5 / x=-43 正好压在后排
+     座位前方，台阶面会截断看歌手的视线（逐区核查实测）。 */
+  var bandGroup = new THREE.Group(); scene.add(bandGroup);
+  function upperBand(cx, cz, ox, oz, width, baseH) {
     var s = new THREE.Shape();
-    s.moveTo(0, -1); s.lineTo(0, 16.4);
-    for (var i = 0; i < 12; i++) { s.lineTo((i + 1) * 0.95, 16.4 + i * 0.62); s.lineTo((i + 1) * 0.95, 16.4 + (i + 1) * 0.62); }
+    s.moveTo(0, -1); s.lineTo(0, baseH);
+    for (var i = 0; i < 12; i++) { s.lineTo((i + 1) * 0.95, baseH + i * 0.62); s.lineTo((i + 1) * 0.95, baseH + (i + 1) * 0.62); }
     s.lineTo(11.4, -1); s.closePath();
     var g = new THREE.ExtrudeGeometry(s, { depth: width, bevelEnabled: false });
     g.translate(0, 0, -width / 2);
     var len = Math.sqrt(ox * ox + oz * oz);
     var mesh = new THREE.Mesh(g, mat(0x211c26, 0.95));
     mesh.position.set(cx, 0, cz); mesh.rotation.y = Math.atan2(-oz / len, ox / len);
-    scene.add(mesh);
+    bandGroup.add(mesh);
   }
-  upperBand(0, 33.5, 0, 1, 62);
-  upperBand(0, -33.5, 0, -1, 62);
-  upperBand(-43, 0, -1, 0, 30);
+  upperBand(0, 38.5, 0, 1, 62, 17.5);
+  upperBand(0, -38.5, 0, -1, 62, 17.5);
+  upperBand(-54.5, 0, -1, 0, 30, 16.5);
   // 东端舞台后：黑色幕墙（多伦多末端舞台配置，后方座位关闭；纽约站该处是 1/31 区台阶，幕墙隐藏）
   var curtainMesh = box(3, 26, 34, mat(0x05060a, 1), 41.5, 12, 0);
   // 屋顶与外墙兜底
@@ -1550,7 +1559,7 @@ function initSeatView() {
       if (Math.random() < headProb) heads.push({ x: p.x, y: p.y + 0.62, z: p.z });
     });
   }
-  var seatPts = [], headPts = [];
+  var seatPts = [], headPts = [], upperHeadPts = []; // upperHeadPts：多伦多上层环带观众，随 bandGroup 只在多伦多站显示
   // 本区及邻区：逐排逐座（近处要看得清）
   function detailedSection(cx, cz, ox, oz, rowsArr, seatSkip, width) {
     var len = Math.sqrt(ox * ox + oz * oz); ox /= len; oz /= len;
@@ -1602,16 +1611,15 @@ function initSeatView() {
   sparseCrowd(-FRONT_X, -3, -1, 0, 13, 13, 7.6, 135);
   sparseCrowd(-30.6, 8.6, -0.92, 0.39, 13, 13, 8.4, 135);
   sparseCrowd(-30.6, -8.6, -0.92, -0.39, 13, 13, 8.4, 135);
-  // 上层抽样
+  // 上层抽样（多伦多环带，与 upperBand 同一套前沿/台面高）
   for (var ui = 0; ui < 700; ui++) {
     var side = Math.random();
     var ux, uz, uy;
     var rowU = Math.floor(Math.random() * 12), du = rowU * 0.95 + 0.5;
-    uy = 16.4 + rowU * 0.62 + 0.9;
-    if (side < 0.4) { ux = (Math.random() - 0.5) * 60; uz = 33.5 + du; }
-    else if (side < 0.8) { ux = (Math.random() - 0.5) * 60; uz = -33.5 - du; }
-    else { ux = -43 - du; uz = (Math.random() - 0.5) * 28; }
-    headPts.push({ x: ux, y: uy, z: uz });
+    if (side < 0.4) { ux = (Math.random() - 0.5) * 60; uz = 38.5 + du; uy = 17.5 + rowU * 0.62 + 0.9; }
+    else if (side < 0.8) { ux = (Math.random() - 0.5) * 60; uz = -38.5 - du; uy = 17.5 + rowU * 0.62 + 0.9; }
+    else { ux = -54.5 - du; uz = (Math.random() - 0.5) * 28; uy = 16.5 + rowU * 0.62 + 0.9; }
+    upperHeadPts.push({ x: ux, y: uy, z: uz });
   }
   // 内场座椅 + 观众
   var chairGeo = new THREE.BoxGeometry(0.44, 0.5, 0.09);
@@ -1674,15 +1682,15 @@ function initSeatView() {
     var uRow = Math.floor(Math.random() * 22);
     nyBowlHeadPts.push({
       x: -36 + Math.random() * 64,
-      y: 16.9 + uRow * 0.38 + 0.92,
-      z: uSide * (FRONT_Z + 19.88 + uRow * 0.75)
+      y: 17.6 + uRow * 0.36 + 0.92,
+      z: uSide * (FRONT_Z + 24.38 + uRow * 0.75)
     });
   }
   for (var ue = 0; ue < 380; ue++) {
     var ueRow = Math.floor(Math.random() * 13);
     nyBowlHeadPts.push({
-      x: -(FRONT_X + 13.88 + ueRow * 0.75),
-      y: 17.3 + ueRow * 0.42 + 0.92,
+      x: -(FRONT_X + 19.88 + ueRow * 0.75),
+      y: 19.2 + ueRow * 0.42 + 0.92,
       z: (Math.random() - 0.5) * 56
     });
   }
@@ -1691,7 +1699,7 @@ function initSeatView() {
     var uwSide = Math.random() < 0.5 ? 1 : -1;
     nyBowlHeadPts.push({
       x: 38 + 6.38 + uwRow * 0.75,
-      y: 17 + uwRow * 0.38 + 0.92,
+      y: 13.6 + uwRow * 0.62 + 0.92,
       z: uwSide * (6 + Math.random() * 26)
     });
   }
@@ -1839,6 +1847,7 @@ function initSeatView() {
   }
   var crowdSets = [
     makeCrowd(headPts, scene),
+    makeCrowd(upperHeadPts, bandGroup),
     makeCrowd(torontoFloorHeadPts, torontoFloorGroup),
     makeCrowd(nyFloorHeadPts, nyFloorGroup),
     makeCrowd(nyBowlHeadPts, nyFloorGroup)
@@ -1864,7 +1873,7 @@ function initSeatView() {
       });
       pair[1].instanceMatrix.needsUpdate = true;
     });
-    var headRad = flatSeat ? 0.55 : 0.34;
+    var headRad = 0.55; // 相机 0.55 米内的人头/身体隐藏：抽样观众可能正好落在相机正前方贴脸挡视线；前排座位在 0.75 米外，不受影响
     crowdSets.forEach(function (set) {
       var headHidden = [];
       set.list.forEach(function (p, i) {
@@ -2129,18 +2138,20 @@ function initSeatView() {
   var deckMat = mat(0x11141d, 0.7);
   sbox(STAGE.backX - STAGE.frontX, STAGE.deckY, STAGE.halfW * 2 + 3, deckMat, (STAGE.frontX + STAGE.backX) / 2, STAGE.deckY / 2, 0);
   // 主 LED 墙
-  var mainScreen = new THREE.Mesh(new THREE.PlaneGeometry(23, 10.6),
+  /* 主屏墙顶高约 9.1 米：再高会挡住舞台两侧上层（202–204/228–230）
+     越过墙顶看歌手的视线（逐区核查实测旧墙顶 11.8 米整排被挡） */
+  var mainScreen = new THREE.Mesh(new THREE.PlaneGeometry(19, 7.2),
     new THREE.MeshBasicMaterial({ map: ledTex, fog: false })); // 舞台屏幕关雾：人群被雾柔化时，舞台始终清晰明亮，是画面焦点
-  mainScreen.position.set(STAGE.wallX, 6.1, 0); mainScreen.rotation.y = -Math.PI / 2; stageGroup.add(mainScreen);
-  sbox(0.7, 12.4, 24.4, mat(0x07080d, 0.9), STAGE.wallX + 0.45, 5.6, 0); // 墙体背板
+  mainScreen.position.set(STAGE.wallX, 5.4, 0); mainScreen.rotation.y = -Math.PI / 2; stageGroup.add(mainScreen);
+  sbox(0.7, 9.5, 20.4, mat(0x07080d, 0.9), STAGE.wallX + 0.45, 4.35, 0); // 墙体背板
   // 两侧大屏（朝向观众席倾斜）
   [[SCREEN_S.z, -0.5], [-SCREEN_S.z, 0.5]].forEach(function (cfg) {
-    var sc = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 5), new THREE.MeshBasicMaterial({ map: ledTex, fog: false }));
+    var sc = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.8), new THREE.MeshBasicMaterial({ map: ledTex, fog: false }));
     sc.position.set(SCREEN_S.x, SCREEN_S.y, cfg[0]);
     sc.rotation.y = -Math.PI / 2 + cfg[1];
     stageGroup.add(sc);
-    var frame = new THREE.Mesh(new THREE.BoxGeometry(0.3, 5.6, 9.4), mat(0x07080d, 0.9));
-    frame.position.set(SCREEN_S.x + 0.35, SCREEN_S.y, cfg[0]); frame.rotation.y = cfg[1]; stageGroup.add(frame);
+    var frame = new THREE.Mesh(new THREE.BoxGeometry(0.25, 4.2, 7.0), mat(0x07080d, 0.9));
+    frame.position.set(SCREEN_S.x + 0.3, SCREEN_S.y, cfg[0]); frame.rotation.y = cfg[1]; stageGroup.add(frame);
   });
   /* 延伸台 + B 舞台：几何和位置不变，只补材质与灯光——
      台面是带板缝和防滑颗粒的深灰甲板，侧面是分块围板（竖向拼缝、上下横梁、斜撑、铆钉），
@@ -2203,7 +2214,7 @@ function initSeatView() {
   var thrustDeckMesh = sbox(STAGE.frontX - THRUST.tipX + 3, THRUST.deckY, 3.2,
     [skirtMat, skirtMat, deckTopMat, skirtMat, skirtMat, skirtMat],
     (STAGE.frontX + THRUST.tipX) / 2 + 0.5, THRUST.deckY / 2, 0); // 长度随城市延伸台尽头位置缩放（见 applyCity）
-  var bStageMesh = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, THRUST.deckY, 36), [skirtMat, bTopMat, skirtMat]);
+  var bStageMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, THRUST.deckY, 36), [skirtMat, bTopMat, skirtMat]); // 圆台半径 1.9 米：旧 3.1 米会压住 F2/B 区座位、相机钻进台面里
   bStageMesh.position.set(THRUST.tipX, THRUST.deckY / 2, 0); stageGroup.add(bStageMesh);
   /* 边缘灯带：作为子物体挂在甲板/圆台上，换城市缩放、移位时自动跟随。
      本地坐标：甲板高 1.5、宽 3.2，顶面 y=+0.75；圆台半径 3.1 */
@@ -2211,23 +2222,23 @@ function initSeatView() {
   var baseLightMat = new THREE.MeshBasicMaterial({ color: 0x9a6428 }); // 台座下沿弱光线，只勾轮廓不抢眼
   [1.585, -1.585].forEach(function (z) {
     var strip = new THREE.Mesh(new THREE.BoxGeometry(18.9, 0.045, 0.045), edgeLightMat);
-    strip.position.set(0, 0.70, z); thrustDeckMesh.add(strip);
+    strip.position.set(0, THRUST.deckY / 2 - 0.05, z); thrustDeckMesh.add(strip);
     var base = new THREE.Mesh(new THREE.BoxGeometry(18.9, 0.035, 0.035), baseLightMat);
-    base.position.set(0, -0.55, z); thrustDeckMesh.add(base);
+    base.position.set(0, -THRUST.deckY / 2 + 0.18, z); thrustDeckMesh.add(base);
   });
-  var bRing = new THREE.Mesh(new THREE.TorusGeometry(3.08, 0.035, 8, 56), edgeLightMat);
-  bRing.rotation.x = Math.PI / 2; bRing.position.y = 0.70; bStageMesh.add(bRing);
-  var bBaseRing = new THREE.Mesh(new THREE.TorusGeometry(3.09, 0.028, 8, 56), baseLightMat);
-  bBaseRing.rotation.x = Math.PI / 2; bBaseRing.position.y = -0.55; bStageMesh.add(bBaseRing);
+  var bRing = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.035, 8, 56), edgeLightMat);
+  bRing.rotation.x = Math.PI / 2; bRing.position.y = THRUST.deckY / 2 - 0.05; bStageMesh.add(bRing);
+  var bBaseRing = new THREE.Mesh(new THREE.TorusGeometry(1.89, 0.028, 8, 56), baseLightMat);
+  bBaseRing.rotation.x = Math.PI / 2; bBaseRing.position.y = -THRUST.deckY / 2 + 0.18; bStageMesh.add(bBaseRing);
   var thrustSpot = new THREE.SpotLight(0xffd9a6, 0.85, 0, 0.62, 0.65, 0); // 打向延伸台/B 舞台的暖色追光，位置随城市尽头走（见 applyCity）
   thrustSpot.position.set(THRUST.tipX + 7, 14, 0);
   thrustSpot.target.position.set(THRUST.tipX, THRUST.deckY, 0);
   scene.add(thrustSpot, thrustSpot.target);
   // 灯光桁架
   var trussMat = mat(0x3a4152, 0.45, 0.7);
-  sbox(0.5, 13.5, 0.5, trussMat, 27.5, 6.75, -11.6);
-  sbox(0.5, 13.5, 0.5, trussMat, 27.5, 6.75, 11.6);
-  sbox(0.5, 0.5, 24, trussMat, 27.5, 13.4, 0);
+  /* 舞台前沿不设桁架立柱：立柱放在舞台两角总会压住某个区看歌手的视线
+     （逐区核查实测 3/28/104/205/206/226/227 区边座都被挡过），只留高空横梁 */
+  sbox(0.5, 0.5, 26.4, trussMat, 26.8, 13.4, 0);
   sbox(0.4, 12, 0.4, trussMat, 33, 6, -12.6);
   sbox(0.4, 12, 0.4, trussMat, 33, 6, 12.6);
   /* 表演者：真人比例造型（本地坐标面朝 +Z，整组转 -90° 后面朝观众席）。
@@ -2823,7 +2834,7 @@ function initSeatView() {
   }
   (function ribbon() {
     drawRibbon();
-    // 半径 33：贴在上层看台前沿立面（|z|=33.5）内侧；半径再大就会埋进上层台阶里
+    // 半径 33：环屏悬在下层看台上方内侧（上层前沿 |z|≈38.5 以内），不挡任何座位看歌手的视线
     var band = new THREE.Mesh(new THREE.CylinderGeometry(33, 33, 1.15, 48, 1, true),
       new THREE.MeshBasicMaterial({ map: ribbonTex, side: THREE.BackSide, transparent: true, opacity: 0.92, fog: false }));
     band.position.y = 15.1; scene.add(band);
@@ -2883,9 +2894,9 @@ function initSeatView() {
        内场眼高低、目标在上方，pitch 为正（抬头）；高看台则为负（俯视）。
        clamp ±0.6 rad 只防极端座位翻过头，正常座位算出的角度都在范围内。 */
     var stagePitch = Math.atan2(PERFORMER.y - EYE.sit, dist2d(SEAT.x, SEAT.z, PERFORMER.x, PERFORMER.z));
-    VIEWS.stage = { yaw: THREE.MathUtils.degToRad(bearing(SEAT.x, SEAT.z, PERFORMER.x, PERFORMER.z)), pitch: THREE.MathUtils.clamp(stagePitch, -0.6, 0.6), fov: 55 };
+    VIEWS.stage = { yaw: THREE.MathUtils.degToRad(bearing(SEAT.x, SEAT.z, PERFORMER.x, PERFORMER.z)), pitch: THREE.MathUtils.clamp(stagePitch, -0.75, 0.6), fov: 55 }; // 下限 -0.75：舞台两侧上层俯视歌手约 -37°，旧 -0.6 会把歌手压到画面下半
     var thrustPitch = Math.atan2(THRUST.deckY - EYE.sit, dist2d(SEAT.x, SEAT.z, THRUST.tipX, THRUST.z));
-    VIEWS.thrust = { yaw: THREE.MathUtils.degToRad(bearing(SEAT.x, SEAT.z, THRUST.tipX, THRUST.z)), pitch: THREE.MathUtils.clamp(thrustPitch, -0.6, 0.6), fov: 55 };
+    VIEWS.thrust = { yaw: THREE.MathUtils.degToRad(bearing(SEAT.x, SEAT.z, THRUST.tipX, THRUST.z)), pitch: THREE.MathUtils.clamp(thrustPitch, -0.75, 0.6), fov: 55 };
     VIEWS.front = { yaw: baseYaw, pitch: -0.05, fov: 58 };
     // 吊屏俯仰角按当前座位实时算：从坐姿眼高望向吊屏中心的仰角，座位越近越高、越远越平
     var jumboPitch = Math.atan2(JUMBO.y - EYE.sit, Math.hypot(JUMBO.x - SEAT.x, JUMBO.z - SEAT.z));
@@ -3377,7 +3388,7 @@ function initSeatView() {
   var LABELS = [
     { p: new THREE.Vector3(PERFORMER.x, 4.6, 0), name: '主舞台', key: 'stage' },
     { p: new THREE.Vector3(THRUST.tipX, 3.4, 0), name: '延伸台尽头', key: 'thrust' },
-    { p: new THREE.Vector3(SCREEN_S.x, 9.6, SCREEN_S.z), name: '侧屏（南侧）', key: 'screen' },
+    { p: new THREE.Vector3(SCREEN_S.x, SCREEN_S.y + 1.4, SCREEN_S.z), name: '侧屏（南侧）', key: 'screen' },
     { p: new THREE.Vector3(JUMBO.x, JUMBO.y + 2.6, JUMBO.z), name: '中央吊屏', key: 'jumbo' },
     { p: new THREE.Vector3(WEST.x, 10, 0), name: '对面看台', key: 'west' }
   ];
@@ -3445,9 +3456,9 @@ function initSeatView() {
     var ny = city === 'ny';
     SECTIONS = ny ? SECTIONS_NY : SECTIONS_TORONTO;
     state.sec = null; state.row = null; state.seat = null; // 换城市后重新选座，不沿用上一城座位
-    THRUST.tipX = ny ? 13.6 : 10; // 纽约延伸台尽头在 F2 西侧（座位图），多伦多在 B 区东侧
+    THRUST.tipX = ny ? 15.2 : 11; // 延伸台尽头在 F2/B 区前方留出空档：圆台西缘不压座位、坐姿视线越得过台面（逐区核查修正）
     var deckW = STAGE.frontX - THRUST.tipX + 3;
-    thrustDeckMesh.scale.x = deckW / (STAGE.frontX - 10 + 3);
+    thrustDeckMesh.scale.x = deckW / (STAGE.frontX - 11 + 3);
     thrustDeckMesh.position.x = (STAGE.frontX + THRUST.tipX) / 2 + 0.5;
     bStageMesh.position.x = THRUST.tipX;
     thrustSpot.position.x = THRUST.tipX + 7; // 追光跟随本城延伸台尽头
@@ -3455,6 +3466,7 @@ function initSeatView() {
     torontoFloorGroup.visible = !ny;
     nyFloorGroup.visible = ny;
     nyBowlGroup.visible = ny;
+    bandGroup.visible = !ny; // 多伦多上层环带只在多伦多站显示，纽约站用 200 区甲板
     curtainMesh.visible = !ny;
     document.title = ny ? '王力宏 12/12 · 纽约座位视角模拟' : '王力宏 12/9 · 座位视角模拟';
     document.getElementById('welcomeEvent').textContent = ny
