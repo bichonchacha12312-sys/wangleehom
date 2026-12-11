@@ -1004,6 +1004,67 @@ function initSeatView() {
   SECTIONS_NY['129'] = nyBowl(27, -10.5, 0.7, -0.7, 9, 11, 5, NY_OUTER);
   SECTIONS_NY['115'] = nyBowl(-FRONT_X, 4, -1, 0, 9, 20, 9.4, NY_OUTER);
   SECTIONS_NY['117'] = nyBowl(-FRONT_X, -4, -1, 0, 9, 18, 8.6, NY_OUTER);
+  /* 上层 200 区（2026-12-11 按 Ticketmaster 本场座位图核实、SeatGeek 对照）：
+     共 26 区——202–207、209–215、217–223、225–230；201/208/216/224 在图上
+     不存在（舞台正后方与南北/东侧中央的空档），不建模。布局：北侧 205–211、
+     东侧（舞台对面）212–220、南侧 221–227、西侧舞台两侧 202–204（西北）与
+     228–230（西南），舞台正后方没有 200 区。排数 ±1 排误差：北侧 205/206/
+     207/209/210/211 与南侧 221/222/223/225/226/227 均约 22 排；中间排座位数
+     北侧 205 约 17、206/207/209 约 22、210 约 19、211 未核实按邻区约 20，
+     南侧 225 约 23、其余未核实按邻区约 20–22。东侧 212–215/217–220 与西侧
+     202–204/228–230 没数清：东侧按 13 排 × 中间排约 14 座建模（218 仅
+     Row 13 有票、最大排至少 13，东侧最外列数得约 9–13 条），西侧按 20 排 ×
+     中间排约 19 座建模（整侧环观察约 20 条斜排线、中间排约 18–20 座）；
+     未核实的区带 note，座位信息里注明「排数/座位数为推断、未逐区核实」。
+     几何：上层在 100 区外圈之后、更高一圈——长边首排 |z|≈34 米、台面高
+     16.9 米（100 区末排约 16.9 米高在 |z|≈37.5 米，上层首排在其上方偏内
+     悬挑，与真实上层看台一致），每排进深 0.75 米、升 0.38 米，22 排末排
+     |z|≈49.8 米、高约 24.9 米，眼高仍在屋顶（27 米）之下。东侧首排
+     x≈-45.6 米、高 17.3 米；西侧舞台两旁首排 x≈44.4 米、高 17 米，
+     视线越过舞台墙（高 11 米）俯视台面。width 随座位数按约 0.47 米/座。 */
+  var NY_UPPER_LONG = { upper: true, tread: 0.75, rowOffset: 26, y0: 16.9, yStep: 0.38 };
+  var NY_UPPER_EAST = { upper: true, tread: 0.75, rowOffset: 18, y0: 17.3, yStep: 0.42,
+    note: '排数/座位数为推断、未逐区核实' };
+  var NY_UPPER_WEST = { upper: true, sideStage: true, tread: 0.75, rowOffset: 8, y0: 17, yStep: 0.38,
+    note: '排数/座位数为推断、未逐区核实' };
+  var NOTE_SEATS_INFERRED = { note: '座位数为推断、未逐区核实' };
+  function nyUpper(cx, cz, ox, oz, rows, seats, width, base, extra) {
+    var opts = {};
+    for (var k in base) opts[k] = base[k];
+    if (extra) for (var k2 in extra) opts[k2] = extra[k2];
+    return nyBowl(cx, cz, ox, oz, rows, seats, width, opts);
+  }
+  // 上层北侧 205–211（内部南侧，205 在真实西北端、211 在真实东北端，208 为空档）
+  SECTIONS_NY['205'] = nyUpper(25.5, FRONT_Z, 0, 1, 22, 17, 8.0, NY_UPPER_LONG);
+  SECTIONS_NY['206'] = nyUpper(15.0, FRONT_Z, 0, 1, 22, 22, 10.3, NY_UPPER_LONG);
+  SECTIONS_NY['207'] = nyUpper(4.1, FRONT_Z, 0, 1, 22, 22, 10.3, NY_UPPER_LONG);
+  SECTIONS_NY['209'] = nyUpper(-12.8, FRONT_Z, 0, 1, 22, 22, 10.3, NY_UPPER_LONG);
+  SECTIONS_NY['210'] = nyUpper(-23.3, FRONT_Z, 0, 1, 22, 19, 8.9, NY_UPPER_LONG);
+  SECTIONS_NY['211'] = nyUpper(-33.0, FRONT_Z, 0, 1, 22, 20, 9.4, NY_UPPER_LONG, NOTE_SEATS_INFERRED);
+  // 上层南侧 221–227（内部北侧，221 在真实东南端、227 在真实西南端，224 为空档）
+  SECTIONS_NY['221'] = nyUpper(-33.0, -FRONT_Z, 0, -1, 22, 21, 9.9, NY_UPPER_LONG, NOTE_SEATS_INFERRED);
+  SECTIONS_NY['222'] = nyUpper(-22.4, -FRONT_Z, 0, -1, 22, 21, 9.9, NY_UPPER_LONG, NOTE_SEATS_INFERRED);
+  SECTIONS_NY['223'] = nyUpper(-11.8, -FRONT_Z, 0, -1, 22, 21, 9.9, NY_UPPER_LONG, NOTE_SEATS_INFERRED);
+  SECTIONS_NY['225'] = nyUpper(4.6, -FRONT_Z, 0, -1, 22, 23, 10.8, NY_UPPER_LONG);
+  SECTIONS_NY['226'] = nyUpper(15.6, -FRONT_Z, 0, -1, 22, 21, 9.9, NY_UPPER_LONG, NOTE_SEATS_INFERRED);
+  SECTIONS_NY['227'] = nyUpper(25.9, -FRONT_Z, 0, -1, 22, 20, 9.4, NY_UPPER_LONG, NOTE_SEATS_INFERRED);
+  // 上层东侧 212–220（内部西端正对舞台，212 在真实东北端、220 在真实东南端，216 为中央空档）
+  SECTIONS_NY['212'] = nyUpper(-FRONT_X, 26.0, -1, 0, 13, 14, 6.6, NY_UPPER_EAST);
+  SECTIONS_NY['213'] = nyUpper(-FRONT_X, 18.8, -1, 0, 13, 14, 6.6, NY_UPPER_EAST);
+  SECTIONS_NY['214'] = nyUpper(-FRONT_X, 11.6, -1, 0, 13, 14, 6.6, NY_UPPER_EAST);
+  SECTIONS_NY['215'] = nyUpper(-FRONT_X, 4.4, -1, 0, 13, 14, 6.6, NY_UPPER_EAST);
+  SECTIONS_NY['217'] = nyUpper(-FRONT_X, -4.4, -1, 0, 13, 14, 6.6, NY_UPPER_EAST);
+  SECTIONS_NY['218'] = nyUpper(-FRONT_X, -11.6, -1, 0, 13, 14, 6.6, NY_UPPER_EAST);
+  SECTIONS_NY['219'] = nyUpper(-FRONT_X, -18.8, -1, 0, 13, 14, 6.6, NY_UPPER_EAST);
+  SECTIONS_NY['220'] = nyUpper(-FRONT_X, -26.0, -1, 0, 13, 14, 6.6, NY_UPPER_EAST);
+  // 上层西侧舞台两侧（内部东端）：202–204 在真实西北（内部 z-，202 最靠舞台中心线）、
+  // 228–230 在真实西南（内部 z+，230 最靠舞台中心线）；舞台正后方无 200 区
+  SECTIONS_NY['202'] = nyUpper(38, -9.5, 1, 0, 20, 19, 8.9, NY_UPPER_WEST);
+  SECTIONS_NY['203'] = nyUpper(38, -19.0, 1, 0, 20, 19, 8.9, NY_UPPER_WEST);
+  SECTIONS_NY['204'] = nyUpper(38, -28.5, 1, 0, 20, 19, 8.9, NY_UPPER_WEST);
+  SECTIONS_NY['228'] = nyUpper(38, 28.5, 1, 0, 20, 19, 8.9, NY_UPPER_WEST);
+  SECTIONS_NY['229'] = nyUpper(38, 19.0, 1, 0, 20, 19, 8.9, NY_UPPER_WEST);
+  SECTIONS_NY['230'] = nyUpper(38, 9.5, 1, 0, 20, 19, 8.9, NY_UPPER_WEST);
   Object.keys(SECTIONS_NY).forEach(function (k) {
     var s2 = SECTIONS_NY[k];
     var l1 = Math.hypot(s2.ox, s2.oz); s2.ox /= l1; s2.oz /= l1;
@@ -1041,7 +1102,13 @@ function initSeatView() {
     } else {
       off = ((sec.seats - 1) / 2 - (seatNum - 0.5)) * pitch;
     }
-    return { x: sec.cx + sec.ox * d + sec.tx * off, z: sec.cz + sec.oz * d + sec.tz * off, platformY: sec.flat ? (sec.baseY || 0) : rowH(row + (sec.rowOffset || 0)) };
+    /* 上层 200 区自带台面高（y0 首排高 + yStep 每排升幅）：rowH 的二次曲线套到
+       22 排上层会冲到 40 米（屋顶才 27 米），上层改按首排约 17 米、每排升
+       约 0.4 米的陡看台算；下层/多伦多区没有 y0，仍走 rowH，不受影响。 */
+    var platformY = sec.flat ? (sec.baseY || 0)
+      : sec.y0 != null ? sec.y0 + (row - 1) * (sec.yStep || 0.4)
+      : rowH(row + (sec.rowOffset || 0));
+    return { x: sec.cx + sec.ox * d + sec.tx * off, z: sec.cz + sec.oz * d + sec.tz * off, platformY: platformY };
   }
   function currentSeatPos() {
     var sec = SECTIONS[state.sec];
@@ -1142,13 +1209,18 @@ function initSeatView() {
       ['侧屏（较近一侧）', '约 <em>' + Math.round(m.dScreen) + '</em> 米'],
       sec.flat
         ? ['你的高度', '内场地面层 · 座椅就摆在场馆地面上']
-        : ['你的高度', '第 ' + state.row + ' 排 · 高出内场地面约 <em>' + SEAT.platformY.toFixed(1) + '</em> 米'],
+        : ['你的高度', (sec.upper ? '上层看台第 ' : '第 ') + state.row + ' 排 · 高出内场地面约 <em>' + SEAT.platformY.toFixed(1) + '</em> 米'],
       sec.behindStage
         ? ['遮挡', '在舞台后方 · 主舞台与大屏<em>被舞台墙挡住</em>']
         : sec.flat
           ? ['遮挡', '前方是内场其他排座椅 · 前排观众<em>可能挡住</em>部分视线']
-          : ['遮挡', '模拟布局下<em>无</em> · 前方为内场座椅区']
+          : sec.sideStage
+            ? ['遮挡', '舞台侧上方 · 主舞台大屏是<em>侧面角度</em>']
+            : sec.upper
+              ? ['遮挡', '模拟布局下<em>无</em> · 前方为下层看台与内场']
+              : ['遮挡', '模拟布局下<em>无</em> · 前方为内场座椅区']
     ];
+    if (sec.note) facts.push(['备注', '本区' + sec.note + '，实际以票面为准']);
     document.getElementById('facts').innerHTML = facts.map(function (f) {
       return '<li><span class="k">' + f[0] + '</span><span class="v">' + f[1] + '</span></li>';
     }).join('');
@@ -1167,6 +1239,18 @@ function initSeatView() {
         '按场馆标准末端舞台布局模拟，你坐在内场地面层，' + stagePhrase + '。舞台台面高约 1.6 米，坐着看基本平视；延伸台伸到内场中段，尽头离你约 <b>' +
         Math.round(m.dThrust) + ' 米</b>' + thrustPhrase + '——歌手走到延伸台时非常近。内场没有站立区，观众都坐在座椅上，前排观众坐着时一般不挡；较近一侧的大屏离你约 ' +
         Math.round(m.dScreen) + ' 米，看特写很清楚。';
+    } else if (sec.sideStage) {
+      document.getElementById('verdict').innerHTML =
+        '这是舞台侧上方的上层看台（200 区），位置在舞台侧后方、高出内场地面约 ' + SEAT.platformY.toFixed(1) +
+        ' 米：能俯视舞台台面和延伸台，延伸台尽头离你约 <b>' + Math.round(m.dThrust) + ' 米</b>' + thrustPhrase +
+        '；但主舞台大屏是侧面角度，歌手正面主要靠侧屏和中央吊屏（较近一侧大屏约 ' + Math.round(m.dScreen) +
+        ' 米）。' + (sec.note ? '本区' + sec.note + '，实际以票面为准。' : '');
+    } else if (sec.upper) {
+      document.getElementById('verdict').innerHTML =
+        '这是上层看台（200 区），' + stagePhrase + '，整个舞台、延伸台和两块侧屏都收在一个视野里，俯视全场灯光效果最好。延伸台尽头离你约 <b>' +
+        Math.round(m.dThrust) + ' 米</b>' + thrustPhrase + '——歌手走到延伸台时是全场离你最近的时刻。你比内场地面高出约 ' +
+        SEAT.platformY.toFixed(1) + ' 米，前方下层看台不挡视线；距离比下层远，看歌手表情主要靠侧屏和中央吊屏，较近一侧的大屏约 ' +
+        Math.round(m.dScreen) + ' 米。' + (sec.note ? '本区' + sec.note + '，实际以票面为准。' : '');
     } else {
       document.getElementById('verdict').innerHTML =
         '按场馆标准末端舞台布局模拟，' + stagePhrase + '，但整个舞台、两块侧屏都收在一个视野里。延伸台伸到内场中段，尽头离你约 <b>' +
@@ -1182,7 +1266,9 @@ function initSeatView() {
 
   /* ---------------- 俯视定位图（与场景同一套坐标，随座位重绘） ---------------- */
   function drawLocator() {
-    var S = 2, OX = 104, OY = 72; // px = (wx*S + OX), py = (OY - wz*S)（北向上）
+    /* 纽约场馆比多伦多大一圈（上层 200 区末排 |z|≈50 米、东侧末排 x≈-55 米），
+       缩放放小一档才装得下；多伦多保持原缩放不变 */
+    var S = CITY === 'ny' ? 1.38 : 2, OX = 104, OY = 72; // px = (wx*S + OX), py = (OY - wz*S)（北向上）
     // 纽约内部坐标为真实场馆旋转 180°，定位图翻回真实方位：舞台在左（西）、北向上
     function px(x) { return (((CITY === 'ny' ? -x : x)) * S + OX).toFixed(1); }
     function py(z) { return (OY - (CITY === 'ny' ? -z : z) * S).toFixed(1); }
@@ -1194,9 +1280,14 @@ function initSeatView() {
         '" rx="' + (rx || 2) + '" fill="' + fill + '" opacity="' + op + '"' + (extra || '') + '/>';
     }
     var g = '';
-    // 看台外圈
-    g += rect(-50, -34, 50, 34, '#101827', 1, '', 16);
-    g += rect(-46, -30.5, 46, 30.5, '#0b1120', 1, '', 13);
+    // 看台外圈（纽约含上层 200 区，外框随之放大）
+    if (CITY === 'ny') {
+      g += rect(-60, -51, 60, 51, '#101827', 1, '', 16);
+      g += rect(-56, -47, 56, 47, '#0b1120', 1, '', 13);
+    } else {
+      g += rect(-50, -34, 50, 34, '#101827', 1, '', 16);
+      g += rect(-46, -30.5, 46, 30.5, '#0b1120', 1, '', 13);
+    }
     // 内场地面
     g += rect(-RINK.hx, -RINK.hz, RINK.hx, RINK.hz, '#182236', 1);
     // 内场座椅块：直接按各区自己的矩形画（排数/座位数已按 Ticketmaster 实测重算，
@@ -1229,8 +1320,9 @@ function initSeatView() {
       return;
     }
     var sec = SECTIONS[state.sec];
-    var depth = (sec.rowMax - sec.rowMin + 1) * TREAD; // 实际排数对应的进深
-    var frontOff = (sec.rowMin - 1 + (sec.rowOffset || 0)) * TREAD; // 首排非第1排/外圈区，前沿要再向外移 frontOff
+    var secTread = sec.tread || TREAD; // 上层 200 区排距 0.75 米，与座位点同一套
+    var depth = (sec.rowMax - sec.rowMin + 1) * secTread; // 实际排数对应的进深
+    var frontOff = (sec.rowMin - 1 + (sec.rowOffset || 0)) * secTread; // 首排非第1排/外圈区，前沿要再向外移 frontOff
     if (sec.rect) { // 内场块与包厢：按块面直接画高亮
       g += rect(sec.rect[0], sec.rect[1], sec.rect[2], sec.rect[3], '#ff4d7e', 0.85);
     } else if (Math.abs(sec.oz) > 0.9) { // 南/北长边
@@ -1253,7 +1345,8 @@ function initSeatView() {
     g += '<circle cx="' + sx + '" cy="' + sy + '" r="3.4" fill="#fff" stroke="#ff4d7e" stroke-width="2"/>';
     // 标注
     g += '<text x="' + px(32) + '" y="' + (py(0) - 4) + '" fill="#1a1206" font-size="8.5" font-weight="700" text-anchor="middle">舞台</text>';
-    g += '<text x="' + sx + '" y="' + (sy - 8) + '" fill="#ffd9e4" font-size="8.5" font-weight="700" text-anchor="middle">' + secName() + '·你的座位</text>';
+    // 座位贴近图顶时（上层末排）标注改到座位点下方，不出画布
+    g += '<text x="' + sx + '" y="' + (sy < 16 ? sy + 13 : sy - 8) + '" fill="#ffd9e4" font-size="8.5" font-weight="700" text-anchor="middle">' + secName() + '·你的座位</text>';
     g += '<text x="' + px(-38) + '" y="' + py(0) + '" fill="#5f6f8c" font-size="8" text-anchor="middle">对面看台</text>';
     g += '<text x="' + px(11) + '" y="' + py(8.6) + '" fill="#5f6f8c" font-size="7.5" text-anchor="middle">内场</text>';
     document.getElementById('locator').innerHTML = g;
@@ -1354,6 +1447,28 @@ function initSeatView() {
     mesh.rotation.y = Math.atan2(-oz, ox);
     (parent || scene).add(mesh); return mesh;
   }
+  /* 上层看台甲板（纽约 200 区）：悬挑薄板而不是实心台阶——顶面逐排台阶与
+     200 区座位点同一套（首排中心距前沿 0.42 米、排距 tread、每排升 yStep），
+     板底斜收、前沿垂下 1.3 米 fascia；实心挤出会把下方 100 区前排的视线
+     整面挡住，薄板悬挑则与真实上层看台一致，下层照常看得到舞台。 */
+  function upperDeck(cx, cz, ox, oz, dFront, rows, tread, y0, yStep, width, material) {
+    var len = Math.sqrt(ox * ox + oz * oz); ox /= len; oz /= len;
+    var s = new THREE.Shape();
+    s.moveTo(0, y0 - 1.3); s.lineTo(0, y0);
+    for (var i = 0; i < rows; i++) {
+      s.lineTo((i + 1) * tread, y0 + i * yStep);
+      s.lineTo((i + 1) * tread, y0 + (i + 1) * yStep);
+    }
+    var dBack = rows * tread, yBack = y0 + (rows - 1) * yStep;
+    s.lineTo(dBack, yBack - 0.55); s.closePath(); // 板底斜回前沿 fascia 底部
+    var g = new THREE.ExtrudeGeometry(s, { depth: width, bevelEnabled: false });
+    g.translate(0, 0, -width / 2);
+    var mesh = new THREE.Mesh(g, material || bowlMat);
+    var d0 = dFront - 0.42; // 甲板前沿在首排座位中心以内 0.42 米
+    mesh.position.set(cx + ox * d0, 0, cz + oz * d0);
+    mesh.rotation.y = Math.atan2(-oz, ox);
+    nyBowlGroup.add(mesh); return mesh;
+  }
   /* 纽约专属台阶：内部北侧前排（多伦多该处是包厢空档）、东侧两角与舞台后方
      1/31 区台阶；只在纽约站显示，多伦多站画面不变 */
   var nyBowlGroup = new THREE.Group(); scene.add(nyBowlGroup);
@@ -1363,6 +1478,17 @@ function initSeatView() {
   bowlSection(24, 11, 0.7, 0.7, 1, 20, 10, bowlMat2, nyBowlGroup);   // 内部东南角（真实西北角 3/4/102 一带）
   bowlSection(24, -11, 0.7, -0.7, 1, 20, 10, bowlMat, nyBowlGroup);  // 内部东北角（真实西南角 28/29/129 一带）
   bowlSection(38, 0, 1, 0, 1, 20, 17, bowlMat2, nyBowlGroup);        // 舞台后方 1/31 区（真实西端）
+  /* 上层 200 区甲板（与 SECTIONS_NY 上层区同一套 dFront/排距/台面高）：
+     长边两块 + 东侧一块 + 舞台两侧两块（正后方留空，无 200 区）+ 四角斜接块 */
+  upperDeck(-4, FRONT_Z, 0, 1, 19.88, 22, 0.75, 16.9, 0.38, 74, bowlMat);      // 真实北侧 205–211
+  upperDeck(-1.5, -FRONT_Z, 0, -1, 19.88, 22, 0.75, 16.9, 0.38, 74, bowlMat2); // 真实南侧 221–227
+  upperDeck(-FRONT_X, 0, -1, 0, 13.88, 13, 0.75, 17.3, 0.42, 62, bowlMat);     // 真实东侧 212–220
+  upperDeck(38, -19, 1, 0, 6.38, 20, 0.75, 17, 0.38, 29, bowlMat2);            // 真实西北 202–204
+  upperDeck(38, 19, 1, 0, 6.38, 20, 0.75, 17, 0.38, 29, bowlMat);              // 真实西南 228–230
+  upperDeck(-30, 20, -0.6, 0.8, 16, 16, 0.75, 17, 0.4, 17, bowlMat2);          // 四角斜接（视觉补齐环带）
+  upperDeck(-30, -20, -0.6, -0.8, 16, 16, 0.75, 17, 0.4, 17, bowlMat);
+  upperDeck(30, 22, 0.6, 0.8, 15, 16, 0.75, 17, 0.4, 17, bowlMat);
+  upperDeck(30, -22, 0.6, -0.8, 15, 16, 0.75, 17, 0.4, 17, bowlMat2);
   // 南侧（z+）：109…104 自西向东
   bowlSection(-21, FRONT_Z, 0, 1, 1, 25, 8.6);
   bowlSection(-12.7, FRONT_Z, 0, 1, 1, 21, 8.6, bowlMat2);
@@ -1539,6 +1665,35 @@ function initSeatView() {
   for (var eb = 0; eb < 130; eb++) {
     var er = 1 + Math.floor(Math.random() * 20);
     nyBowlHeadPts.push({ x: 38 + (er - 1) * TREAD + 0.42, y: rowH(er) + 0.92, z: (Math.random() - 0.5) * 15 });
+  }
+  /* 上层 200 区观众：按甲板同一套排位抽样（长边 22 排、东侧 13 排、西侧舞台
+     两旁 20 排），坐在 200 区时前后排都有人；相机位置附近的人头由
+     refreshCrowd 统一隐藏。 */
+  for (var ub = 0; ub < 1050; ub++) {
+    var uSide = Math.random() < 0.5 ? 1 : -1;
+    var uRow = Math.floor(Math.random() * 22);
+    nyBowlHeadPts.push({
+      x: -36 + Math.random() * 64,
+      y: 16.9 + uRow * 0.38 + 0.92,
+      z: uSide * (FRONT_Z + 19.88 + uRow * 0.75)
+    });
+  }
+  for (var ue = 0; ue < 380; ue++) {
+    var ueRow = Math.floor(Math.random() * 13);
+    nyBowlHeadPts.push({
+      x: -(FRONT_X + 13.88 + ueRow * 0.75),
+      y: 17.3 + ueRow * 0.42 + 0.92,
+      z: (Math.random() - 0.5) * 56
+    });
+  }
+  for (var uw = 0; uw < 320; uw++) {
+    var uwRow = Math.floor(Math.random() * 20);
+    var uwSide = Math.random() < 0.5 ? 1 : -1;
+    nyBowlHeadPts.push({
+      x: 38 + 6.38 + uwRow * 0.75,
+      y: 17 + uwRow * 0.38 + 0.92,
+      z: uwSide * (6 + Math.random() * 26)
+    });
   }
   /* 西中 MIX 调音区：G/J 之间、E 区以西的空地中央——围栏圈出的平台 + 调音台/灯光台，
      按座位图上中央留空的位置建，尺寸为模拟估算 */
@@ -2923,6 +3078,9 @@ function initSeatView() {
       addGroup('外圈 100 区',
         ['102', '104', '105', '106', '107', '108', '109', '110', '111', '112', '114', '115', '117', '118', '120', '121', '122', '123', '124', '125', '126', '127', '128', '129'],
         function (k) { return k + '区'; });
+      addGroup('上层 200 区',
+        ['202', '203', '204', '205', '206', '207', '209', '210', '211', '212', '213', '214', '215', '217', '218', '219', '220', '221', '222', '223', '225', '226', '227', '228', '229', '230'],
+        function (k) { return k + '区'; });
     } else {
       addGroup('看台区（104–118）',
         ['104', '105', '106', '107', '108', '109', '110', '111', '112', '113', '114', '115', '116', '117', '118'],
@@ -3271,11 +3429,17 @@ function initSeatView() {
     '有在售票可数、已按 SeatGeek 逐区核实（最高排均为 9 排，中排座位数按数图修正）；其余 16 区（102、104、105、' +
     '106、107、108、112、114、118、120、123、125、126、127、128、129）无在售票、未逐区核实，保持按场馆座位指南' +
     '建模（约至 9 排），每排座位数为模拟估算。' +
-    '另有轮椅排 19W（19WC）未建模；上层 200 区与舞台后方 MODELO BRIDGE 不是可选座位视角、本版不建模。' +
+    '上层 200 区共 26 区（202–207、209–215、217–223、225–230；201、208、216、224 在座位图上不存在、舞台正后方没有 200 区），' +
+    '按 Ticketmaster 本场座位图核实建模（2026-12-11 查、SeatGeek 对照）：北侧 205–211、东侧舞台对面 212–220、南侧 221–227、' +
+    '西侧舞台两侧 202–204（西北）与 228–230（西南）。北侧与南侧各区约 22 排（±1 排误差），中间排座位数北侧 205 约 17、' +
+    '206/207/209 约 22、210 约 19、211 未核实按邻区约 20，南侧 225 约 23、其余未核实按邻区约 20–22；东侧 212–215/217–220 与' +
+    '西侧 202–204/228–230 没数清，东侧按 13 排 × 中间排约 14 座建模（218 仅 Row 13 有票、最大排至少 13），西侧按 20 排 × ' +
+    '中间排约 19 座建模，这些区的排数/座位数为推断、未逐区核实，座位信息里有注明。上层看台位于 100 区上方偏外一圈，' +
+    '距离与高度按上层模拟。另有轮椅排 19W（19WC）与舞台后方 MODELO BRIDGE 未建模。' +
     '舞台搭建细节（延伸台、屏幕）按场馆标准演唱会配置模拟，实际制作以现场为准。';
   var NY_CUSTOM_NOTE =
     '视角取所选座位与下一号连座的正中（选到最后一号时取单座）。内场每区第 1 排在西端贴舞台、排向东递增；' +
-    'F1/F4/F7 的 1 号在南端，F2/F3/F5/F6/F8/F9 的 1 号在北端（F6/F7/F9 为对称推断）。看台座位号按模拟布局自舞台侧一端起数。';
+    'F1/F4/F7 的 1 号在南端，F2/F3/F5/F6/F8/F9 的 1 号在北端（F6/F7/F9 为对称推断）。看台（含上层 200 区）座位号按模拟布局自舞台侧一端起数。';
   function applyCity(city) {
     CITY = city;
     var ny = city === 'ny';
