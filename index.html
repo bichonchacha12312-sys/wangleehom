@@ -358,6 +358,145 @@
         #setlistBtn, #shareBtnTop{ width:100%; min-width:0; min-height:40px; padding:0 13px; font-size:13px; }
       }
 
+      /* ---------- 视角评级 ---------- */
+      /* 顶部信息卡：座位行下方小金色描边标签 + 距离（收起成药丸时随 p 一起隐藏） */
+      header:not(.collapsed) #headerGrade:not([hidden]){
+        display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+        margin:6px 0 0; font-size:12.5px; font-weight:600; color:var(--muted);
+        font-variant-numeric:tabular-nums;
+      }
+      .grade-pill{
+        border:1px solid rgba(255,179,64,.65); background:rgba(255,179,64,.08);
+        color:var(--gold); border-radius:999px; padding:2px 9px;
+        font-size:12px; font-weight:900; letter-spacing:.04em; white-space:nowrap;
+      }
+      /* 座位数据面板：金色圆徽章（字母+「视角评级」成组居中）+ 结论 + 分项圆点 */
+      #gradeBlock{
+        margin:2px 0 14px; padding-bottom:14px;
+        border-bottom:1px solid rgba(255,255,255,.08); text-align:center;
+      }
+      .grade-badge{
+        width:96px; height:96px; margin:4px auto 0; border-radius:50%;
+        border:2px solid var(--gold); background:rgba(255,179,64,.07);
+        box-shadow:0 0 0 5px rgba(255,179,64,.08);
+        display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+      }
+      .grade-badge .gl{ font-size:40px; font-weight:900; line-height:1; color:var(--gold); }
+      .grade-badge .gc{ font-size:11px; font-weight:700; line-height:1.2; letter-spacing:.14em; color:#f3d9ae; }
+      .grade-badge.sm{ width:58px; height:58px; margin:0; border-width:1.5px; box-shadow:none; flex:none; }
+      .grade-badge.sm .gl{ font-size:24px; }
+      .grade-badge.sm .gc{ font-size:9.5px; letter-spacing:.1em; }
+      #gradeLine{ margin:11px 0 0; font-size:14px; line-height:1.65; font-weight:600; color:#f0e9dc; }
+      .grade-rows{ list-style:none; margin:10px 0 0; padding:0; text-align:left; }
+      .grade-rows li{
+        display:grid; grid-template-columns:36px auto 1fr; align-items:center; gap:10px;
+        padding:7px 0; border-top:1px solid rgba(255,255,255,.07); font-size:13px;
+      }
+      .grade-rows .gk{ color:var(--muted); font-weight:700; }
+      .grade-rows .dots{ display:inline-flex; gap:5px; }
+      .grade-rows .dot{ width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.16); }
+      .grade-rows .dot.on{ background:var(--gold); box-shadow:0 0 6px rgba(255,179,64,.55); }
+      .grade-rows .gv{ text-align:right; font-weight:600; color:#dbe2ef; font-variant-numeric:tabular-nums; }
+      .grade-note{ margin:10px 0 0; font-size:11.5px; line-height:1.6; color:var(--faint); }
+      /* 对比入口在底部视角面板第一行（桌面端该行只有它，手机端与选座位/座位数据并排） */
+      #panelBtnRow #compareBtn{
+        min-height:40px; padding:0 18px; border-radius:999px; cursor:pointer;
+        border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.07); color:var(--ink);
+        font-size:13.5px; font-weight:700; white-space:nowrap;
+        -webkit-tap-highlight-color:transparent;
+      }
+      #panelBtnRow #compareBtn:active{ filter:brightness(1.25); }
+
+      /* ---------- 双座位对比 ---------- */
+      /* 与分享面板同理：不用 backdrop-filter，实底色避开 iPhone 内置浏览器渲染问题 */
+      #cmpModal{
+        position:fixed; inset:0; z-index:72; display:none; align-items:center; justify-content:center;
+        padding:18px; background:rgba(3,5,10,.80);
+      }
+      #cmpModal.open{ display:flex; }
+      #cmpModal .card{
+        position:relative; width:min(520px, 100%);
+        padding:20px 20px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        max-height:calc(100dvh - 36px); overflow-y:auto; scrollbar-width:thin;
+        overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+        background:#0b0e16; backdrop-filter:none; -webkit-backdrop-filter:none;
+      }
+      #cmpModal h2{ margin:0 44px 4px 0; font-size:19px; font-weight:900; }
+      #cmpModal .sub{ margin:0 0 14px; font-size:13px; line-height:1.6; color:var(--muted); }
+      #cmpClose{
+        position:absolute; top:14px; right:14px; width:44px; height:44px; padding:0; border-radius:50%;
+        display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
+        border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); color:var(--ink);
+        font-size:19px; line-height:1; -webkit-tap-highlight-color:transparent;
+      }
+      .cmp-acard{
+        display:flex; align-items:center; gap:14px; padding:12px 14px; border-radius:14px;
+        border:1px solid rgba(255,179,64,.4); background:rgba(255,179,64,.06);
+      }
+      .cmp-aname{ font-size:16px; font-weight:900; line-height:1.35; }
+      .cmp-adist{ margin-top:2px; font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+      #cmpBPreview{ margin:14px 0 0; font-size:13.5px; line-height:1.6; min-height:22px; }
+      #cmpBPreview b{ color:var(--gold); }
+      #cmpStart{
+        width:100%; min-height:52px; margin-top:12px; border:none; border-radius:12px;
+        background:var(--gold); color:var(--gold-ink); font-size:16px; font-weight:900; cursor:pointer;
+        -webkit-tap-highlight-color:transparent;
+      }
+      #cmpStart:disabled{ background:rgba(255,255,255,.10); color:var(--faint); cursor:default; }
+      .cmp-card{ margin-top:14px; }
+      .cmp-card:first-child{ margin-top:0; }
+      .cmp-shot{ position:relative; }
+      .cmp-shot img{
+        display:block; width:100%; aspect-ratio:16/10; object-fit:cover;
+        border-radius:12px; border:1px solid rgba(255,255,255,.12); background:#07030a;
+      }
+      .cmp-badge{ position:absolute; left:10px; bottom:10px; background:rgba(5,8,14,.74); }
+      .cmp-tag{
+        position:absolute; top:10px; left:10px; padding:3px 10px; border-radius:999px;
+        background:rgba(5,8,14,.74); border:1px solid rgba(255,179,64,.55);
+        color:var(--gold); font-size:12px; font-weight:900; letter-spacing:.06em;
+      }
+      .cmp-meta{
+        display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+        padding:9px 2px 0;
+      }
+      .cmp-name{ font-size:15px; font-weight:900; }
+      .cmp-dist{ font-size:13.5px; font-weight:700; color:var(--gold); white-space:nowrap; font-variant-numeric:tabular-nums; }
+      .cmp-table{ margin-top:16px; }
+      .cmp-trow{
+        display:grid; grid-template-columns:52px 1fr 1fr; gap:10px; align-items:center;
+        padding:8px 0; border-top:1px solid rgba(255,255,255,.07); font-size:13.5px;
+      }
+      .cmp-trow.cmp-thead{
+        border-top:none; border-bottom:1px solid rgba(255,255,255,.12);
+        padding:0 0 7px; font-size:12px; font-weight:700; color:var(--muted); letter-spacing:.06em;
+      }
+      .cmp-tk{ color:var(--muted); font-weight:700; }
+      .cmp-tv{ text-align:center; font-weight:600; font-variant-numeric:tabular-nums; }
+      .cmp-tv.win{ color:var(--gold); font-weight:900; }
+      .cmp-jumps{ display:flex; gap:10px; margin-top:16px; }
+      .cmp-jumps button{
+        flex:1 1 0; min-height:50px; border:none; border-radius:12px; cursor:pointer;
+        background:var(--gold); color:var(--gold-ink); font-size:15px; font-weight:900;
+        -webkit-tap-highlight-color:transparent;
+      }
+      .cmp-jumps button:active{ filter:brightness(.92); }
+      #cmpBack{
+        width:100%; min-height:48px; margin-top:10px; border-radius:12px; cursor:pointer;
+        background:transparent; border:1px solid rgba(255,255,255,.22); color:var(--ink);
+        font-size:14.5px; font-weight:700; -webkit-tap-highlight-color:transparent;
+      }
+      @media (max-width:760px){
+        #cmpModal{
+          align-items:flex-end;
+          padding:12px 12px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        }
+        #cmpModal .card{
+          max-height:calc(100dvh - 24px - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        }
+        #cmpModal .selrow select{ min-height:52px; font-size:16px; }
+      }
+
       /* ---------- 参考歌单页（最好的地方 II 红金主题） ---------- */
       #setlist{
         position:fixed; inset:0; z-index:65; display:none; overflow-y:auto;
@@ -491,7 +630,7 @@
          信息卡限宽不伸到右上角按钮列底下，默认展开、点一下收成一行药丸；
          选座位/座位数据并入底部紧凑面板第一行，右上角歌单/分享固定一列；
          3D 标注主舞台/延伸台/侧屏在手机上收成小 pill、不带距离字。 */
-      #panelBtnRow{ display:none; }
+      #panelBtnRow{ display:flex; }
       @media (max-width:760px){
         .topbtns #customBtn, .topbtns #infoBtn{ display:none; }
         header{
@@ -502,24 +641,42 @@
         header.collapsed{ padding:9px 42px 9px 16px; }
         header .distance span{ white-space:nowrap; }
 
-        /* 底部紧凑面板（展开高约 142px）：三行 38/34/34，行距 8，内边距 10 */
-        #controls{ width:calc(100vw - 20px); padding:10px; gap:0; }
+        /* 底部紧凑面板（展开高约 148px）：三行 38/34/34，行距 8，内边距 10（顶边 16 给收起箭头让位） */
+        #controls{ width:calc(100vw - 20px); padding:16px 10px 10px; gap:0; }
         #controlsBody{ width:100%; gap:8px; align-items:stretch; }
         #controls .crow{ width:100%; flex-wrap:nowrap; gap:7px; justify-content:flex-start; }
-        #panelBtnRow{ display:flex; }
+        /* 第一行三钮均分：选座位（金色主按钮）/ 座位数据 / 对比座位 */
         #panelBtnRow button{
-          height:38px; min-height:38px; padding:0 14px; border-radius:999px; cursor:pointer;
+          flex:1 1 0; height:38px; min-height:38px; padding:0 6px; border-radius:999px; cursor:pointer;
           font-size:13.5px; font-weight:700; white-space:nowrap;
           -webkit-tap-highlight-color:transparent;
         }
         #panelBtnRow #customBtn{
-          flex:1 1 auto; background:var(--gold); border:1px solid transparent; color:var(--gold-ink);
+          background:var(--gold); border:1px solid transparent; color:var(--gold-ink);
         }
-        #panelBtnRow #infoBtn, #controlsCollapse{
-          flex:0 0 auto; background:rgba(255,255,255,.07);
+        #panelBtnRow #infoBtn, #panelBtnRow #compareBtn{
+          background:rgba(255,255,255,.07);
           border:1px solid rgba(255,255,255,.16); color:var(--ink);
         }
-        #controlsCollapse{ display:inline-flex; align-items:center; gap:2px; padding:0 10px 0 14px; }
+        #panelBtnRow #compareBtn{ min-height:38px; padding:0 6px; }
+        /* 收起：只留金色 Material keyboard_arrow_down 箭头，居中压在面板顶边上，
+           无圆形容器、无把手；箭头后垫一小块面板底色盖住顶边线，按钮本身透明大热区 */
+        #controlsCollapse{
+          display:inline-flex; align-items:center; justify-content:center;
+          position:absolute; top:0; left:50%; transform:translate(-50%,-50%); z-index:5;
+          width:72px; height:44px; padding:0; cursor:pointer;
+          border:none; background:transparent; box-shadow:none; color:var(--gold);
+          -webkit-tap-highlight-color:transparent;
+        }
+        #controlsCollapse::before{
+          content:""; position:absolute; left:50%; top:50%;
+          width:34px; height:18px; transform:translate(-50%,-50%);
+          border-radius:4px; background:rgb(16,18,24);
+        }
+        #controlsCollapse svg{ position:relative; width:28px; height:28px; display:block; transition:transform .15s ease; }
+        #controlsCollapse:active svg{ transform:translateY(2px); }
+        #controlsCollapse:focus-visible{ outline:2px solid var(--gold); outline-offset:-6px; border-radius:8px; }
+        #controls.collapsed #controlsCollapse{ display:none; }
         .viewrow{ gap:6px; }
         #controls .viewrow .chip{
           flex:1 1 0; height:34px; min-height:34px; padding:0 4px; font-size:12.5px;
@@ -562,7 +719,7 @@
       @media (max-width:360px){
         header h1{ font-size:16.5px; }
       }
-      @media (prefers-reduced-motion: reduce){ #headerToggle svg{ transition:none; } }
+      @media (prefers-reduced-motion: reduce){ #headerToggle svg, #controlsCollapse svg{ transition:none; } }
 
       /* ---------- error / fallback ---------- */
       #err{
@@ -620,6 +777,7 @@
     <header class="glass" id="seatHeader">
       <div class="event" id="eventLine">TD COLISEUM · 12月9日</div>
       <h1><span id="seatTitle">先选一个座位</span></h1>
+      <p id="headerGrade" hidden><span class="grade-pill" id="headerGradePill">A 级视角</span><span id="headerGradeDist"></span></p>
       <p class="distance" id="headerDistance" hidden></p>
       <p>第一人称 3D 视角模拟：选好区、排、座位号，相机就架到那个座位上，按场馆演唱会座位图与标准场地尺寸建模。</p>
       <p class="simnote">舞台、延伸台与屏幕按场馆标准布局模拟，本场实际布置以现场为准。</p>
@@ -641,9 +799,10 @@
       <button id="controlsToggle" aria-expanded="true" aria-controls="controlsBody">
         <span id="controlsToggleLabel">展开视角控制</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
       </button>
+      <button id="controlsCollapse" type="button" aria-label="收起视角控制"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></button>
       <div id="controlsBody">
         <div class="crow" id="panelBtnRow">
-          <button id="controlsCollapse" type="button" aria-label="收起视角控制">收起<svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></button>
+          <button id="compareBtn" type="button">对比座位</button>
         </div>
         <div class="crow viewrow" aria-label="视角">
           <button class="chip" data-view="stage" aria-pressed="true">主舞台</button>
@@ -666,6 +825,12 @@
     <aside id="info" class="glass" aria-label="座位数据与点评">
       <h2>这个座位怎么样</h2>
       <p class="sub" id="infoSub">还没选座位——选好区、排、座位号，这里会显示这个位置的距离和视角点评。</p>
+      <div id="gradeBlock" hidden>
+        <div class="grade-badge" role="img" aria-label="视角评级"><span class="gl" id="gradeLetter">A</span><span class="gc">视角评级</span></div>
+        <p id="gradeLine"></p>
+        <ul class="grade-rows" id="gradeRows"></ul>
+        <p class="grade-note">评级按离歌手距离、偏离舞台中轴角度与遮挡综合计算，为模拟视角估算，实际以现场为准。</p>
+      </div>
       <svg id="locator" viewBox="0 0 208 144" role="img" aria-label="场馆俯视定位图：选好座位后，红点会标出你的座位位置"></svg>
       <p class="sub" style="margin:10px 0 0">以下数字由本页 3D 模型按场馆标准布局量得，是模拟估算，不是本场官方数据。</p>
       <ul class="facts" id="facts"></ul>
@@ -714,6 +879,55 @@
         <button id="shareDownload" type="button">保存座位卡图片</button>
         <button id="shareCopy" type="button">复制应用链接</button>
         <p id="shareStatus" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <div id="cmpModal" role="dialog" aria-modal="true" aria-labelledby="cmpTitle">
+      <div class="card glass">
+        <h2 id="cmpTitle">对比座位</h2>
+        <p class="sub" id="cmpSub"></p>
+        <button id="cmpClose" type="button" aria-label="关闭对比座位">✕</button>
+        <div id="cmpStepPick">
+          <div class="cmp-acard">
+            <div class="grade-badge sm"><span class="gl" id="cmpALetter">A</span><span class="gc">评级</span></div>
+            <div>
+              <div class="cmp-aname" id="cmpAName"></div>
+              <div class="cmp-adist" id="cmpADist"></div>
+            </div>
+          </div>
+          <div class="lblrow">选 B 座</div>
+          <div class="selrow">
+            <label>区<select id="cmpSecSel" aria-label="选择 B 座的区"></select></label>
+            <label>排<select id="cmpRowSel" aria-label="选择 B 座的排"></select></label>
+            <label>座位号<select id="cmpSeatSel" aria-label="选择 B 座的座位号"></select></label>
+          </div>
+          <p id="cmpBPreview" aria-live="polite"></p>
+          <button id="cmpStart" type="button" disabled>开始对比</button>
+        </div>
+        <div id="cmpStepResult" hidden>
+          <div class="cmp-card">
+            <div class="cmp-shot">
+              <img id="cmpImgA" alt="A 座的模拟视角截图" />
+              <div class="grade-badge sm cmp-badge"><span class="gl" id="cmpLetterA">A</span><span class="gc">评级</span></div>
+              <span class="cmp-tag">A 座</span>
+            </div>
+            <div class="cmp-meta"><span class="cmp-name" id="cmpNameA"></span><span class="cmp-dist" id="cmpDistA"></span></div>
+          </div>
+          <div class="cmp-card">
+            <div class="cmp-shot">
+              <img id="cmpImgB" alt="B 座的模拟视角截图" />
+              <div class="grade-badge sm cmp-badge"><span class="gl" id="cmpLetterB">B</span><span class="gc">评级</span></div>
+              <span class="cmp-tag">B 座</span>
+            </div>
+            <div class="cmp-meta"><span class="cmp-name" id="cmpNameB"></span><span class="cmp-dist" id="cmpDistB"></span></div>
+          </div>
+          <div class="cmp-table" id="cmpTable"></div>
+          <div class="cmp-jumps">
+            <button id="cmpJumpA" type="button">看 A 座视角</button>
+            <button id="cmpJumpB" type="button">看 B 座视角</button>
+          </div>
+          <button id="cmpBack" type="button">换个 B 座重新对比</button>
+        </div>
       </div>
     </div>
 
@@ -1180,16 +1394,100 @@ function initSeatView() {
   function rowLabel(sec, row) { // 包厢显示字母排（Row A–D），其余区仍是数字排
     return sec && sec.letterRows ? 'Row ' + String.fromCharCode(64 + row) : row + '排';
   }
-  function seatLabel() {
-    var sec = SECTIONS[state.sec];
-    return secName() + ' ' + rowLabel(sec, state.row) + ' ' +
-      (isPairSeat(sec, state.row, state.seat) ? state.seat + '–' + (state.seat + 1) + '号' : state.seat + '号');
+  function seatLabelFor(secKey, row, seat) {
+    var sec = SECTIONS[secKey];
+    return (sec && sec.label ? sec.label : secKey + '区') + ' ' + rowLabel(sec, row) + ' ' +
+      (isPairSeat(sec, row, seat) ? seat + '–' + (seat + 1) + '号' : seat + '号');
+  }
+  function seatLabel() { return seatLabelFor(state.sec, state.row, state.seat); }
+
+  /* ---------------- 视角评级 ----------------
+     按离歌手距离、偏离舞台中轴的角度、遮挡情况综合打分（各 5 点，
+     权重距离 50% / 角度 30% / 遮挡 20%），折成 S/A/B/C。
+     距离取「到歌手」与「到延伸台尽头 +6 米」的较小者——歌手走到延伸台
+     是全场离你最近的时刻，贴延伸台的座位不该只按主舞台距离吃亏，
+     但延伸台只是部分时间，加 6 米折算、不全额计。
+     纽约 1/31 区在舞台后方、视线被舞台墙挡住，直接给最低 C 级；
+     舞台侧上方 200 区（202–204/228–230）大屏只有侧面角度，同样封顶 C 级。 */
+  function rateSeat(secKey, row, seat) {
+    var sec = SECTIONS[secKey];
+    var pos = seatPosFor(sec, row, isPairSeat(sec, row, seat) ? seat + 0.5 : seat);
+    var dPerformer = dist2d(pos.x, pos.z, PERFORMER.x, PERFORMER.z);
+    var dThrust = dist2d(pos.x, pos.z, THRUST.tipX, THRUST.z);
+    var effDist = Math.min(dPerformer, dThrust + 6);
+    var offAxis = Math.atan2(Math.abs(pos.z), PERFORMER.x - pos.x) * 180 / Math.PI; // 舞台后方 >90°
+    var distDots = effDist <= 16 ? 5 : effDist <= 28 ? 4 : effDist <= 44 ? 3 : effDist <= 62 ? 2 : 1;
+    var angleDots = offAxis <= 15 ? 5 : offAxis <= 35 ? 4 : offAxis <= 55 ? 3 : offAxis <= 75 ? 2 : 1;
+    var occDots, occNote, occShort;
+    if (sec.behindStage) { occDots = 1; occNote = '主舞台被舞台墙挡住'; occShort = '被舞台墙挡住'; }
+    else if (sec.sideStage) { occDots = 2; occNote = '大屏是侧面角度'; occShort = '大屏侧面角度'; }
+    else if (sec.letterRows) { occDots = 5; occNote = '无遮挡'; occShort = '无遮挡'; }
+    else if (sec.flat && row > 2) { occDots = 4; occNote = '前排观众可能挡一点'; occShort = '前排可能挡'; }
+    else if (sec.flat) { occDots = 5; occNote = '前排无遮挡'; occShort = '无遮挡'; }
+    else { occDots = 5; occNote = '无遮挡'; occShort = '无遮挡'; }
+    var score = distDots * 0.5 + angleDots * 0.3 + occDots * 0.2;
+    var letter = (sec.behindStage || sec.sideStage) ? 'C'
+      : score >= 4.6 ? 'S' : score >= 4.0 ? 'A' : score >= 2.5 ? 'B' : 'C';
+    var line;
+    if (sec.behindStage) {
+      line = '在舞台后方，主舞台和大屏都被舞台墙挡住，基本只能听个响、看全场灯光。';
+    } else if (sec.sideStage) {
+      line = '在舞台侧上方俯视台面，延伸台尽头约 ' + Math.round(dThrust) +
+        ' 米；主舞台大屏是侧面角度，看正面靠侧屏和中央吊屏。';
+    } else {
+      var parts = [];
+      if (offAxis <= 15) parts.push('正对舞台');
+      else if (offAxis <= 35) parts.push('角度正，不用怎么转头');
+      else if (offAxis <= 55) parts.push('侧面角度，舞台和大屏都看得全');
+      else parts.push('大侧面角度');
+      if (effDist <= 16) parts.push('离二哥很近');
+      else if (effDist <= 28) parts.push('距离适中');
+      else if (effDist <= 44) parts.push('距离偏远，看表情靠大屏');
+      else parts.push('距离远，全场灯光和大屏是主角');
+      if (dThrust <= 8) parts.push('歌手走到延伸台就在眼前');
+      else if (dThrust <= 16) parts.push('延伸台尽头看得清');
+      else if (sec.flat && row > 2) parts.push('前面人头可能挡一点');
+      line = parts.join('，') + '。';
+    }
+    return {
+      letter: letter, score: score, rank: { S: 4, A: 3, B: 2, C: 1 }[letter],
+      dPerformer: dPerformer, dThrust: dThrust, effDist: effDist, offAxis: offAxis,
+      behindStage: !!sec.behindStage,
+      distDots: distDots, angleDots: angleDots, occDots: occDots,
+      distNote: '离二哥约 ' + Math.round(dPerformer) + ' 米' +
+        (dThrust <= dPerformer - 8 ? ' · 延伸台约 ' + Math.round(dThrust) + ' 米' : ''),
+      angleNote: sec.behindStage ? '在舞台后方' : '偏离中轴约 ' + Math.round(offAxis) + '°',
+      occNote: occNote, occShort: occShort, line: line
+    };
+  }
+  function gradeDotsHTML(n) {
+    var s = '';
+    for (var i = 0; i < 5; i++) s += '<span class="dot' + (i < n ? ' on' : '') + '"></span>';
+    return s;
+  }
+  function renderGrade(r) {
+    document.getElementById('headerGradePill').textContent = r.letter + ' 级视角';
+    document.getElementById('headerGradeDist').textContent = '离二哥约 ' + Math.round(r.dPerformer) + ' 米';
+    document.getElementById('headerGrade').hidden = false;
+    document.getElementById('gradeLetter').textContent = r.letter;
+    document.querySelector('#gradeBlock .grade-badge').setAttribute('aria-label', '视角评级 ' + r.letter + ' 级');
+    document.getElementById('gradeLine').textContent = r.line;
+    document.getElementById('gradeRows').innerHTML =
+      '<li><span class="gk">距离</span><span class="dots">' + gradeDotsHTML(r.distDots) + '</span><span class="gv">' + r.distNote + '</span></li>' +
+      '<li><span class="gk">角度</span><span class="dots">' + gradeDotsHTML(r.angleDots) + '</span><span class="gv">' + r.angleNote + '</span></li>' +
+      '<li><span class="gk">遮挡</span><span class="dots">' + gradeDotsHTML(r.occDots) + '</span><span class="gv">' + r.occNote + '</span></li>';
+    document.getElementById('gradeBlock').hidden = false;
+  }
+  function hideGrade() {
+    document.getElementById('headerGrade').hidden = true;
+    document.getElementById('gradeBlock').hidden = true;
   }
   function renderInfo() {
     syncShareBtns(); // 座位状态一变就同步「分享座位卡」按钮的显隐（函数在下方定义，靠声明提升）
     var headerDistance = document.getElementById('headerDistance');
     if (!hasSeat()) {
       headerDistance.hidden = true; headerDistance.textContent = '';
+      hideGrade();
       if (state.sec && state.row) {
         // 已选区和排、还没选座位号：立刻清掉上一个座位的标题/数据，相机不动、不猜默认座
         document.getElementById('seatTitle').textContent =
@@ -1220,6 +1518,7 @@ function initSeatView() {
       '<span>延伸台约 ' + Math.round(m.dThrust) + ' 米</span> · ' +
       '<span>侧屏约 ' + Math.round(m.dScreen) + ' 米</span>';
     headerDistance.hidden = false;
+    renderGrade(rateSeat(state.sec, state.row, state.seat));
     document.getElementById('seatTitle').textContent = seatLabel();
     document.getElementById('infoSub').textContent = secName() + ' · ' + rowLabel(sec, state.row) + ' · ' +
       (isPairSeat(sec, state.row, state.seat) ? state.seat + '–' + (state.seat + 1) + '号（双人连座，视角取两座正中）' : state.seat + '号');
@@ -3159,12 +3458,14 @@ function initSeatView() {
   /* 手机端：选座位/座位数据移进底部视角控制栏，右上角直接显示参考歌单/分享座位卡；桌面端移回右上角 */
   var topBtnsEl = document.querySelector('.topbtns');
   var panelBtnRow = document.getElementById('panelBtnRow');
+  var compareBtnEl = document.getElementById('compareBtn');
   var setlistBtnEl = document.getElementById('setlistBtn');
   var mobileMq = window.matchMedia('(max-width: 760px)');
   function placePanelBtns() {
     if (mobileMq.matches) {
-      panelBtnRow.insertBefore(customBtn, controlsCollapse);
-      panelBtnRow.insertBefore(infoBtn, controlsCollapse);
+      // 第一行：选座位 / 座位数据 / 对比座位（对比按钮常驻该行，另两钮手机端移进来）
+      panelBtnRow.insertBefore(customBtn, compareBtnEl);
+      panelBtnRow.insertBefore(infoBtn, compareBtnEl);
     } else {
       topBtnsEl.insertBefore(customBtn, setlistBtnEl);
       topBtnsEl.insertBefore(infoBtn, setlistBtnEl);
@@ -3738,6 +4039,171 @@ function initSeatView() {
       l.distEl.textContent = '约 ' + Math.round(camera.position.distanceTo(l.p)) + ' 米';
     });
   }
+
+  /* ---------- 双座位对比 ----------
+     入口在底部视角面板第一行「对比座位」（顶部不加按钮）。当前座位固定为 A 座，
+     选 B 座的区/排/号（复用选座下拉的填充逻辑），开始对比后把相机
+     分别坐到两个座位截一张主舞台视角图，上下两张卡 + 逐项对比表，
+     赢的一项标金色；底部按钮直接跳到对应座位的 3D 视角。 */
+  var cmpModal = document.getElementById('cmpModal');
+  var cmpTitle = document.getElementById('cmpTitle');
+  var cmpSub = document.getElementById('cmpSub');
+  var cmpCloseBtn = document.getElementById('cmpClose');
+  var cmpStepPick = document.getElementById('cmpStepPick');
+  var cmpStepResult = document.getElementById('cmpStepResult');
+  var cmpSecSel = document.getElementById('cmpSecSel');
+  var cmpRowSel = document.getElementById('cmpRowSel');
+  var cmpSeatSel = document.getElementById('cmpSeatSel');
+  var cmpBPreview = document.getElementById('cmpBPreview');
+  var cmpStartBtn = document.getElementById('cmpStart');
+  var cmpB = { sec: null, row: null, seat: null };
+  var cmpA = null;
+  var CMP_PICK_SUB = '当前座位固定为 A 座，再选一个 B 座，两个视角并排比给你看。';
+  function cmpBComplete() { return !!(cmpB.sec && cmpB.row && cmpB.seat); }
+  function syncCmpPick() {
+    cmpSecSel.value = cmpB.sec || '';
+    fillRowsEl(cmpB.sec, cmpRowSel, cmpB.row);
+    fillSeatsEl(cmpB.sec, cmpB.row, cmpSeatSel, cmpB.seat);
+    cmpStartBtn.disabled = !cmpBComplete();
+    if (!cmpB.sec) cmpBPreview.textContent = '选好 B 座的区、排、座位号，就能开始对比。';
+    else if (!cmpB.row) cmpBPreview.innerHTML = '已选 <b>' + (SECTIONS[cmpB.sec].label || cmpB.sec + '区') + '</b>，接着选排。';
+    else if (!cmpB.seat) cmpBPreview.textContent = '再选座位号就能开始对比。';
+    else {
+      var r = rateSeat(cmpB.sec, cmpB.row, cmpB.seat);
+      cmpBPreview.innerHTML = 'B 座 <b>' + seatLabelFor(cmpB.sec, cmpB.row, cmpB.seat) + '</b> · <b>' +
+        r.letter + ' 级视角</b> · 离二哥约 ' + Math.round(r.dPerformer) + ' 米';
+    }
+  }
+  cmpSecSel.addEventListener('change', function () {
+    cmpB.sec = cmpSecSel.value || null; cmpB.row = null; cmpB.seat = null; syncCmpPick();
+  });
+  cmpRowSel.addEventListener('change', function () {
+    cmpB.row = cmpRowSel.value ? parseInt(cmpRowSel.value, 10) : null; cmpB.seat = null; syncCmpPick();
+  });
+  cmpSeatSel.addEventListener('change', function () {
+    cmpB.seat = cmpSeatSel.value ? parseInt(cmpSeatSel.value, 10) : null; syncCmpPick();
+  });
+  function openCompare() {
+    if (!hasSeat()) { // 还没选座位：先打开选座面板，选好当前座位才能作 A 座对比
+      customBtn.setAttribute('aria-expanded', 'true');
+      infoBtn.setAttribute('aria-expanded', 'false'); syncInfo(); syncCustom();
+      return;
+    }
+    cmpA = { sec: state.sec, row: state.row, seat: state.seat };
+    var ra = rateSeat(cmpA.sec, cmpA.row, cmpA.seat);
+    document.getElementById('cmpALetter').textContent = ra.letter;
+    document.getElementById('cmpAName').textContent = seatLabelFor(cmpA.sec, cmpA.row, cmpA.seat);
+    document.getElementById('cmpADist').textContent =
+      'A 座 · 当前座位 · 离二哥约 ' + Math.round(ra.dPerformer) + ' 米';
+    if (cmpB.sec && !SECTIONS[cmpB.sec]) cmpB = { sec: null, row: null, seat: null }; // 换过城市，旧 B 座作废
+    cmpSecSel.innerHTML = ''; buildSecOptions(cmpSecSel);
+    cmpTitle.textContent = '对比座位';
+    cmpSub.textContent = CMP_PICK_SUB;
+    cmpStepPick.hidden = false; cmpStepResult.hidden = true;
+    syncCmpPick();
+    cmpModal.classList.add('open');
+    cmpCloseBtn.focus();
+  }
+  function closeCompare() {
+    cmpModal.classList.remove('open');
+    var btn = document.getElementById('compareBtn');
+    if (btn && btn.focus) btn.focus();
+  }
+  document.getElementById('compareBtn').addEventListener('click', openCompare);
+  cmpCloseBtn.addEventListener('click', closeCompare);
+  cmpModal.addEventListener('click', function (e) { if (e.target === cmpModal) closeCompare(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && cmpModal.classList.contains('open')) closeCompare();
+  });
+  /* 把相机临时坐到指定座位截一张主舞台视角图，截完恢复原座位状态；
+     自己这一排座椅与人群隐藏范围随座位重建，截图里不会钻进人头。
+     同步完成，主循环来不及插队改相机。 */
+  function captureSeatView(secKey, row, seat) {
+    var saved = { sec: state.sec, row: state.row, seat: state.seat,
+      seatPos: SEAT, sit: EYE.sit, stand: EYE.stand, yaw: baseYaw };
+    try {
+      state.sec = secKey; state.row = row; state.seat = seat;
+      var sec = SECTIONS[secKey];
+      SEAT = currentSeatPos();
+      EYE.sit = SEAT.platformY + 1.18; EYE.stand = SEAT.platformY + 1.62;
+      baseYaw = Math.atan2(-sec.ox, sec.oz);
+      computeViews(); buildOwnRow(); refreshCrowd();
+      var v = VIEWS.stage, cp = Math.cos(v.pitch);
+      camera.position.set(SEAT.x, EYE.sit, SEAT.z);
+      camera.fov = 55; camera.updateProjectionMatrix();
+      camera.lookAt(SEAT.x + Math.sin(v.yaw) * cp, EYE.sit + Math.sin(v.pitch),
+        SEAT.z - Math.cos(v.yaw) * cp);
+      renderer.render(scene, camera);
+      var c = makeCanvas(880, 550);
+      drawCover(c.getContext('2d'), renderer.domElement, 0, 0, 880, 550);
+      return c.toDataURL('image/jpeg', 0.85);
+    } finally {
+      state.sec = saved.sec; state.row = saved.row; state.seat = saved.seat;
+      SEAT = saved.seatPos; EYE.sit = saved.sit; EYE.stand = saved.stand; baseYaw = saved.yaw;
+      computeViews(); buildOwnRow(); refreshCrowd();
+    }
+  }
+  function cmpWinner(lowerBetter, va, vb, eps) {
+    if (Math.abs(va - vb) <= eps) return 'tie';
+    return (lowerBetter ? va < vb : va > vb) ? 'a' : 'b';
+  }
+  function cmpRowHTML(label, aText, bText, winner) {
+    return '<div class="cmp-trow"><span class="cmp-tk">' + label + '</span>' +
+      '<span class="cmp-tv' + (winner !== 'b' ? ' win' : '') + '">' + aText + '</span>' +
+      '<span class="cmp-tv' + (winner !== 'a' ? ' win' : '') + '">' + bText + '</span></div>';
+  }
+  function startCompare() {
+    if (!cmpA || !cmpBComplete()) return;
+    var ra = rateSeat(cmpA.sec, cmpA.row, cmpA.seat);
+    var rb = rateSeat(cmpB.sec, cmpB.row, cmpB.seat);
+    var nameA = seatLabelFor(cmpA.sec, cmpA.row, cmpA.seat);
+    var nameB = seatLabelFor(cmpB.sec, cmpB.row, cmpB.seat);
+    var imgA = document.getElementById('cmpImgA');
+    var imgB = document.getElementById('cmpImgB');
+    imgA.src = captureSeatView(cmpA.sec, cmpA.row, cmpA.seat);
+    imgA.alt = 'A 座 ' + nameA + ' 的模拟视角截图';
+    imgB.src = captureSeatView(cmpB.sec, cmpB.row, cmpB.seat);
+    imgB.alt = 'B 座 ' + nameB + ' 的模拟视角截图';
+    document.getElementById('cmpLetterA').textContent = ra.letter;
+    document.getElementById('cmpLetterB').textContent = rb.letter;
+    document.getElementById('cmpNameA').textContent = nameA;
+    document.getElementById('cmpNameB').textContent = nameB;
+    document.getElementById('cmpDistA').textContent = '离二哥约 ' + Math.round(ra.dPerformer) + ' 米';
+    document.getElementById('cmpDistB').textContent = '离二哥约 ' + Math.round(rb.dPerformer) + ' 米';
+    document.getElementById('cmpTable').innerHTML =
+      '<div class="cmp-trow cmp-thead"><span></span><span class="cmp-tv">A 座</span><span class="cmp-tv">B 座</span></div>' +
+      cmpRowHTML('距离',
+        '离二哥约 ' + Math.round(ra.dPerformer) + ' 米',
+        '离二哥约 ' + Math.round(rb.dPerformer) + ' 米',
+        cmpWinner(true, ra.dPerformer, rb.dPerformer, 0.5)) +
+      cmpRowHTML('角度',
+        ra.behindStage ? '舞台后方' : '偏离中轴约 ' + Math.round(ra.offAxis) + '°',
+        rb.behindStage ? '舞台后方' : '偏离中轴约 ' + Math.round(rb.offAxis) + '°',
+        cmpWinner(true, ra.offAxis, rb.offAxis, 1)) +
+      cmpRowHTML('遮挡', ra.occShort, rb.occShort,
+        cmpWinner(false, ra.occDots, rb.occDots, 0)) +
+      cmpRowHTML('评级', ra.letter + ' 级', rb.letter + ' 级',
+        cmpWinner(false, ra.rank, rb.rank, 0));
+    cmpTitle.textContent = '对比结果';
+    cmpSub.textContent = '上下两张是两个座位看主舞台的模拟视角，赢的一项标金色。';
+    cmpStepPick.hidden = true; cmpStepResult.hidden = false;
+    cmpModal.querySelector('.card').scrollTop = 0;
+  }
+  cmpStartBtn.addEventListener('click', startCompare);
+  document.getElementById('cmpBack').addEventListener('click', function () {
+    cmpTitle.textContent = '对比座位';
+    cmpSub.textContent = CMP_PICK_SUB;
+    cmpStepPick.hidden = false; cmpStepResult.hidden = true;
+    syncCmpPick();
+  });
+  function jumpToComparedSeat(s) {
+    state.sec = s.sec; state.row = s.row; state.seat = s.seat;
+    syncSeatSelects(); applySeat();
+    infoBtn.setAttribute('aria-expanded', 'false'); syncInfo();
+    cmpModal.classList.remove('open');
+  }
+  document.getElementById('cmpJumpA').addEventListener('click', function () { if (cmpA) jumpToComparedSeat(cmpA); });
+  document.getElementById('cmpJumpB').addEventListener('click', function () { if (cmpBComplete()) jumpToComparedSeat(cmpB); });
 
   /* ---------- 城市切换：纽约（默认）/ 多伦多（已结束） ----------
      登陆界面选定城市后，全站切到该城场馆数据：选座器、3D 内场座椅与
