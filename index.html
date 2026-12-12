@@ -47,16 +47,34 @@
       }
 
       /* ---------- header ---------- */
+      /* 信息卡限宽：右边按钮列固定占位，卡片永远不伸到按钮底下 */
       header{
         position:fixed; top:14px; left:14px; z-index:20;
-        padding:12px 16px 11px; max-width:min(430px, calc(100vw - 120px));
-        pointer-events:none;
+        padding:12px 44px 12px 16px; max-width:min(400px, calc(100vw - 480px));
+        cursor:pointer; -webkit-tap-highlight-color:transparent;
       }
-      header .event{ font-size:12px; letter-spacing:.14em; color:var(--gold); font-weight:700; }
-      header h1{ margin:3px 0 2px; font-size:21px; line-height:1.25; font-weight:900; }
-      header h1 .thin{ font-weight:500; color:var(--muted); font-size:15px; }
-      header p{ margin:0; font-size:12.5px; color:var(--muted); line-height:1.5; }
+      header .event{ font-size:11.5px; letter-spacing:.08em; color:var(--gold); font-weight:700; line-height:1.35; }
+      header h1{ margin:3px 0 2px; font-size:17.5px; line-height:1.3; font-weight:800; overflow-wrap:break-word; }
+      header p{ margin:0; font-size:11px; color:var(--muted); line-height:1.55; }
       header p.simnote{ margin-top:5px; font-size:11px; color:var(--faint); }
+      header:not(.collapsed) .distance:not([hidden]){
+        display:block; margin:5px 0 0; font-size:12.5px; font-weight:700; color:var(--gold);
+        line-height:1.55; font-variant-numeric:tabular-nums;
+      }
+      header.collapsed{ border-radius:999px; padding:9px 44px 9px 16px; }
+      header.collapsed .event, header.collapsed p, header.collapsed .distance{ display:none; }
+      header.collapsed h1{ margin:0; }
+      /* 收起箭头在卡片右下角内侧；收成药丸时垂直居中 */
+      #headerToggle{
+        display:inline-flex; align-items:center; justify-content:center;
+        position:absolute; right:8px; bottom:8px;
+        width:30px; height:30px; padding:0; border-radius:50%; cursor:pointer;
+        border:1px solid rgba(255,179,64,.45); background:rgba(255,179,64,.14); color:var(--gold);
+        -webkit-tap-highlight-color:transparent;
+      }
+      header.collapsed #headerToggle{ top:50%; bottom:auto; transform:translateY(-50%); }
+      #headerToggle svg{ width:16px; height:16px; display:block; transition:transform .25s ease; }
+      header:not(.collapsed) #headerToggle svg{ transform:rotate(180deg); }
 
       .topbtns{ position:fixed; top:14px; right:14px; z-index:30; display:flex; gap:8px; }
       .topbtns button{
@@ -67,8 +85,8 @@
       }
       .topbtns button[aria-expanded="true"]{ background:var(--gold); color:var(--gold-ink); border-color:transparent; }
       @media (max-width:760px){
-        .topbtns{ flex-direction:column; align-items:stretch; }
-        .topbtns button{ padding:0 12px; font-size:12.5px; }
+        .topbtns{ flex-direction:column; align-items:stretch; width:112px; gap:8px; }
+        .topbtns button{ padding:0 12px; font-size:13px; }
       }
 
       /* ---------- hint ---------- */
@@ -85,7 +103,7 @@
       /* ---------- 3d labels ---------- */
       #labels{ position:fixed; inset:0; z-index:10; pointer-events:none; overflow:hidden; }
       .lbl{
-        position:absolute; left:0; top:0; transform:translate(-50%,-140%);
+        position:absolute; left:0; top:0; transform:translate(-50%,calc(-100% - 6px));
         text-align:center; transition:opacity .25s ease; will-change:left,top;
       }
       .lbl .tag{
@@ -96,7 +114,7 @@
       .lbl .tag b{ color:var(--gold); font-weight:900; }
       .lbl .dist{ display:block; margin-top:2px; font-size:11px; color:var(--muted); font-weight:500; }
       .lbl::after{
-        content:""; display:block; width:7px; height:7px; margin:5px auto 0;
+        content:""; display:block; width:7px; height:7px; margin:3px auto 0;
         border-radius:50%; background:var(--gold);
         box-shadow:0 0 0 3px rgba(255,179,64,.22), 0 0 12px rgba(255,179,64,.8);
       }
@@ -107,6 +125,7 @@
         bottom:calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); z-index:20;
         display:flex; flex-direction:column; align-items:center; gap:8px;
         padding:10px; max-width:min(680px, calc(100vw - 20px));
+        background:rgba(16,18,24,.92); border-radius:20px;
       }
       #controlsBody{ display:flex; flex-direction:column; align-items:center; gap:8px; }
       #controlsToggle{ display:none; }
@@ -121,8 +140,38 @@
       .chip:hover{ background:rgba(255,255,255,.12); }
       .chip[aria-pressed="true"]{ background:var(--gold); border-color:transparent; color:var(--gold-ink); font-weight:700; }
       .vdiv{ width:1px; align-self:stretch; margin:4px 2px; background:rgba(255,255,255,.14); }
-      .zoomgrp{ display:flex; gap:6px; align-items:center; }
-      .zoomgrp .chip{ padding:0 13px; font-size:16px; line-height:1; }
+      /* 站姿/标注开关：药丸里带 30×18 轨道，开时金色 */
+      .chip.switch{ display:inline-flex; align-items:center; gap:7px; }
+      .chip.switch[aria-pressed="true"]{
+        background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.14);
+        color:var(--ink); font-weight:500;
+      }
+      .sw-track{
+        width:30px; height:18px; flex:none; border-radius:999px; position:relative;
+        background:rgba(255,255,255,.16); transition:background .2s ease;
+      }
+      .sw-knob{
+        position:absolute; left:2px; top:2px; width:14px; height:14px;
+        border-radius:50%; background:#fff; transition:transform .2s ease;
+      }
+      .chip.switch[aria-pressed="true"] .sw-track{ background:var(--gold); }
+      .chip.switch[aria-pressed="true"] .sw-knob{ transform:translateX(12px); }
+      @media (prefers-reduced-motion: reduce){ .sw-track, .sw-knob{ transition:none; } }
+      /* 缩放步进器：− 1.0× +，按钮 28px */
+      .zoomgrp{
+        display:flex; gap:6px; align-items:center; padding:2px;
+        border:1px solid rgba(255,255,255,.14); border-radius:999px;
+        background:rgba(255,255,255,.04);
+      }
+      .zoomgrp .chip{
+        width:28px; height:28px; min-height:28px; padding:0; font-size:16px; line-height:1;
+        display:inline-flex; align-items:center; justify-content:center; flex:none;
+      }
+      #zoomVal{
+        min-width:38px; text-align:center; font-size:12.5px; font-weight:700;
+        font-variant-numeric:tabular-nums; color:var(--ink);
+      }
+      #controlsCollapse{ display:none; }
 
       /* ---------- info card ---------- */
       #info{
@@ -177,17 +226,15 @@
       .selrow select:disabled{ opacity:.45; }
       @media (max-width:760px){
         #custom{
-          top:auto; bottom:calc(204px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-          left:12px; right:12px; width:auto; max-height:calc(100dvh - 296px);
+          top:auto; bottom:calc(164px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          left:12px; right:12px; width:auto; max-height:calc(100dvh - 254px);
         }
       }
       @media (max-width:760px){
         #info{
-          top:auto; bottom:calc(204px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-          left:12px; right:12px; width:auto; max-height:calc(100dvh - 296px);
+          top:auto; bottom:calc(164px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          left:12px; right:12px; width:auto; max-height:calc(100dvh - 254px);
         }
-        header{ max-width:calc(100vw - 128px); padding:10px 13px 9px; }
-        header h1{ font-size:18px; }
         header p{ display:none; }
         header p.simnote{ display:block; }
       }
@@ -237,27 +284,9 @@
         background:transparent; border:1px solid rgba(255,255,255,.16); color:var(--muted); font-size:14px; font-weight:500;
       }
 
-      /* ---------- 手机端：更大的按钮，单手可达 ---------- */
+      /* ---------- 手机端 ---------- */
       @media (max-width:760px){
-        .chip{ min-height:50px; padding:0 17px; font-size:14.5px; }
-        .zoomgrp{ gap:8px; }
-        .zoomgrp .chip{ min-width:54px; min-height:54px; padding:0; font-size:21px; }
-        .topbtns button{ min-height:48px; padding:0 15px; font-size:14px; }
         .selrow select{ min-height:52px; font-size:16px; }
-        #controls{ padding:8px 12px 12px; gap:6px; }
-        #controlsToggle{
-          display:inline-flex; align-items:center; justify-content:center; gap:6px;
-          min-height:40px; min-width:112px; padding:0 16px; border-radius:999px; cursor:pointer;
-          border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.05);
-          font-size:13px; font-weight:700; color:var(--muted); white-space:nowrap;
-          -webkit-tap-highlight-color:transparent;
-        }
-        #controlsToggle:active{ background:rgba(255,255,255,.14); color:var(--ink); }
-        #controlsToggle .chev{ font-size:15px; line-height:1; transition:transform .25s ease; }
-        #controls.collapsed{ padding:6px; border-radius:999px; }
-        #controls.collapsed #controlsBody{ display:none; }
-        #controls.collapsed #controlsToggle{ min-height:44px; min-width:132px; color:var(--ink); }
-        #controls.collapsed #controlsToggle .chev{ transform:rotate(180deg); }
         body.controls-collapsed #info,
         body.controls-collapsed #custom{
           bottom:calc(78px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
@@ -268,13 +297,8 @@
       }
 
       /* ---------- 座位卡分享 ---------- */
-      #shareBtnTop{ background:var(--gold); color:var(--gold-ink); border-color:transparent; }
-      #shareBtnTop[hidden], #shareBtnPanel[hidden]{ display:none !important; }
-      #shareBtnPanel{
-        width:100%; min-height:50px; margin-top:14px; border:none; border-radius:12px;
-        background:var(--gold); color:var(--gold-ink); font-size:15.5px; font-weight:900; cursor:pointer;
-      }
-      #shareBtnPanel:active, #shareBtnTop:active{ filter:brightness(.92); }
+      #shareBtnTop[hidden]{ display:none !important; }
+      #shareBtnTop:active{ filter:brightness(.92); }
       @media (max-width:760px){
         body.has-seat header{ max-width:calc(100vw - 124px); }
       }
@@ -318,42 +342,15 @@
         #shareModal .card{ max-height:calc(100dvh - 24px); }
       }
 
-      /* ---------- 顶栏：分享座位卡小一点 + 参考歌单入口 ---------- */
-      #shareBtnTop{ min-height:36px; padding:0 14px; font-size:13px; }
-      #setlistBtn{ border-color:rgba(255,179,64,.45); color:var(--gold); }
+      /* ---------- 顶栏右上两钮：同款 secondary（深色底 + 金色描边 + 金色字），同宽同高对齐 ---------- */
+      #setlistBtn, #shareBtnTop{
+        background:var(--panel); border:1px solid rgba(255,179,64,.55); color:var(--gold);
+        min-width:112px; min-height:40px; padding:0 14px; font-size:13px; text-align:center;
+      }
       @media (min-width:761px){ .topbtns{ align-items:center; } }
       @media (max-width:760px){
-        #shareBtnTop{ min-height:40px; padding:0 13px; font-size:13px; }
-        #setlistBtn{ min-height:40px; padding:0 13px; font-size:13px; }
+        #setlistBtn, #shareBtnTop{ width:100%; min-width:0; min-height:40px; padding:0 13px; font-size:13px; }
       }
-
-      /* ---------- 背景音乐开关（《最好的地方》官方音频嵌入） ---------- */
-      #musicBtn{
-        display:inline-flex; align-items:center; justify-content:center; gap:7px;
-        border-color:rgba(255,179,64,.45); color:var(--gold);
-        -webkit-tap-highlight-color:transparent;
-      }
-      #musicBtn .eq{ display:inline-flex; align-items:flex-end; gap:2px; height:12px; flex:none; }
-      #musicBtn .eq i{
-        width:3px; height:7px; border-radius:2px; background:currentColor; opacity:.5;
-        transform-origin:50% 100%; transform:scaleY(.45);
-      }
-      #musicBtn.playing{ background:var(--gold); color:var(--gold-ink); border-color:transparent; }
-      #musicBtn.playing .eq i{ opacity:1; animation:eqBounce .9s ease-in-out infinite; }
-      #musicBtn.playing .eq i:nth-child(2){ animation-delay:.18s; }
-      #musicBtn.playing .eq i:nth-child(3){ animation-delay:.36s; }
-      @keyframes eqBounce{ 0%,100%{ transform:scaleY(.4); } 50%{ transform:scaleY(1.55); } }
-      @media (prefers-reduced-motion: reduce){ #musicBtn.playing .eq i{ animation:none; transform:scaleY(1); } }
-      #musicBtn.unavailable{ opacity:.55; }
-      @media (max-width:760px){
-        #musicBtn{ min-height:40px; padding:0 13px; font-size:13px; }
-      }
-      /* 官方嵌入播放器本体：只出声、不占画面，开关在右上角 */
-      #musicPlayer{
-        position:fixed; left:0; bottom:0; z-index:0; width:2px; height:2px;
-        overflow:hidden; opacity:.01; pointer-events:none;
-      }
-      #musicPlayer iframe{ width:2px; height:2px; border:0; display:block; }
 
       /* ---------- 参考歌单页（最好的地方 II 红金主题） ---------- */
       #setlist{
@@ -477,7 +474,6 @@
         -webkit-tap-highlight-color:transparent;
       }
       #setlistBack:active{ filter:brightness(.92); }
-      .sl-source{ margin:16px 0 0; font-size:12px; color:rgba(246,234,217,.5); letter-spacing:.04em; }
       @media (max-width:420px){
         .sl-row{ gap:10px; padding:9px 6px 8px; }
         .sl-row .name{ font-size:15.5px; }
@@ -485,72 +481,64 @@
         .sl-encore .sl-row .name{ font-size:16.5px; }
       }
 
-      /* ---------- 手机端 UI 收整（桌面端不动） ----------
-         信息面板默认收成一条只留区排座、点开展开；抬头缩短、标题副标题分行；
-         选座位/座位数据并入底部视角控制栏，右上角只留分享座位卡；
-         3D 标注主舞台/延伸台尽头/侧屏在手机上收成小 pill、不带距离字
-         （距离进信息面板），中央吊屏/对面看台保持原样。 */
-      #headerToggle{ display:none; }
-      header .event-short{ display:none; }
-      header .distance{ display:none; }
+      /* ---------- 手机端 UI 收整 ----------
+         信息卡限宽不伸到右上角按钮列底下，默认展开、点一下收成一行药丸；
+         选座位/座位数据并入底部紧凑面板第一行，右上角歌单/分享固定一列；
+         3D 标注主舞台/延伸台/侧屏在手机上收成小 pill、不带距离字。 */
       #panelBtnRow{ display:none; }
       @media (max-width:760px){
         .topbtns #customBtn, .topbtns #infoBtn{ display:none; }
         header{
-          top:12px; left:12px; max-width:calc(100vw - 24px);
-          padding:10px 42px 10px 14px; pointer-events:auto; cursor:pointer;
-          -webkit-tap-highlight-color:transparent;
+          top:12px; left:12px; max-width:calc(100vw - 150px);
+          padding:11px 42px 11px 14px;
         }
-        body.has-seat header{ max-width:calc(100vw - 124px); }
-        header .event{ font-size:11.5px; letter-spacing:.05em; white-space:nowrap; }
-        header .event-full{ display:none; }
-        header .event-short{ display:inline; }
-        header h1{ margin:2px 0 0; font-size:17px; line-height:1.3; }
-        header h1 .thin{ display:block; margin-top:1px; font-size:13.5px; }
-        header h1 .thin .dash{ display:none; }
-        header.collapsed .event,
-        header.collapsed h1 .thin,
-        header.collapsed p.simnote,
-        header.collapsed .distance{ display:none; }
-        header.collapsed h1{ margin:0; }
-        header:not(.collapsed) .distance:not([hidden]){
-          display:block; margin:6px 0 0; font-size:12px; font-weight:700; color:var(--gold);
-          line-height:1.6; font-variant-numeric:tabular-nums;
-        }
+        body.has-seat header{ max-width:calc(100vw - 150px); }
+        header.collapsed{ padding:9px 42px 9px 16px; }
         header .distance span{ white-space:nowrap; }
-        #headerToggle{
-          display:inline-flex; align-items:center; justify-content:center;
-          position:absolute; right:6px; top:50%; transform:translateY(-50%);
-          width:34px; height:34px; padding:0; border-radius:50%; cursor:pointer;
-          border:1px solid rgba(255,179,64,.45); background:rgba(255,179,64,.14); color:var(--gold);
-          -webkit-tap-highlight-color:transparent;
-        }
-        #headerToggle svg{ width:18px; height:18px; display:block; transition:transform .25s ease; }
-        header:not(.collapsed) #headerToggle svg{ transform:rotate(180deg); }
 
-        /* 底部控制栏：选座位/座位数据第一行，视角按钮一行排开，收起钮与第一行同排 */
-        #controls{ width:calc(100vw - 20px); padding:8px 10px 10px; gap:0; border-radius:20px; }
-        #controlsBody{ width:100%; gap:7px; }
-        #controls .crow{ width:100%; flex-wrap:nowrap; gap:7px; }
-        #panelBtnRow{ display:flex; padding-right:71px; }
+        /* 底部紧凑面板（展开高约 142px）：三行 38/34/34，行距 8，内边距 10 */
+        #controls{ width:calc(100vw - 20px); padding:10px; gap:0; }
+        #controlsBody{ width:100%; gap:8px; align-items:stretch; }
+        #controls .crow{ width:100%; flex-wrap:nowrap; gap:7px; justify-content:flex-start; }
+        #panelBtnRow{ display:flex; }
         #panelBtnRow button{
-          flex:1 1 0; min-height:46px; padding:0 8px; border-radius:999px; cursor:pointer;
-          border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.07);
-          font-size:14px; font-weight:700; color:var(--ink); white-space:nowrap;
+          height:38px; min-height:38px; padding:0 14px; border-radius:999px; cursor:pointer;
+          font-size:13.5px; font-weight:700; white-space:nowrap;
           -webkit-tap-highlight-color:transparent;
         }
-        #panelBtnRow button[aria-expanded="true"]{ background:var(--gold); border-color:transparent; color:var(--gold-ink); }
-        #controlsToggle{
-          position:absolute; top:8px; right:10px; min-width:64px; min-height:46px; padding:0 10px;
+        #panelBtnRow #customBtn{
+          flex:1 1 auto; background:var(--gold); border:1px solid transparent; color:var(--gold-ink);
         }
+        #panelBtnRow #infoBtn, #controlsCollapse{
+          flex:0 0 auto; background:rgba(255,255,255,.07);
+          border:1px solid rgba(255,255,255,.16); color:var(--ink);
+        }
+        #controlsCollapse{ display:inline-flex; align-items:center; gap:3px; padding:0 12px; }
+        #controlsCollapse .chev{ font-size:14px; line-height:1; }
+        .viewrow{ gap:6px; }
+        #controls .viewrow .chip{
+          flex:1 1 0; height:34px; min-height:34px; padding:0 4px; font-size:12.5px;
+        }
+        .switchrow{ gap:7px; }
+        #controls .switchrow .chip.switch{
+          flex:0 0 auto; height:34px; min-height:34px; padding:0 10px 0 12px; font-size:12.5px;
+        }
+        #controls .zoomgrp{ margin-left:auto; flex:0 0 auto; }
+        /* 默认收起条：展开时隐藏，收起时只留这一条 */
+        #controlsToggle{ display:none; }
         #controls.collapsed{ width:auto; padding:6px; border-radius:999px; }
-        #controls.collapsed #controlsToggle{ position:static; min-width:132px; min-height:44px; }
-        #controls .chip{ flex:1 1 0; min-height:46px; padding:0 4px; font-size:13.5px; }
-        #controls .zoomgrp{ flex:1.35 1 0; gap:7px; }
-        #controls .zoomgrp .chip{ min-width:0; min-height:46px; padding:0; font-size:20px; }
+        #controls.collapsed #controlsBody{ display:none; }
+        #controls.collapsed #controlsToggle{
+          display:inline-flex; align-items:center; justify-content:center; gap:6px;
+          min-height:44px; min-width:150px; padding:0 18px; border-radius:999px; cursor:pointer;
+          border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.05);
+          font-size:13.5px; font-weight:700; color:var(--ink); white-space:nowrap;
+          -webkit-tap-highlight-color:transparent;
+        }
+        #controlsToggle .chev{ font-size:15px; line-height:1; transform:rotate(180deg); }
         #info, #custom{
-          bottom:calc(202px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-          max-height:calc(100dvh - 292px);
+          bottom:calc(164px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          max-height:calc(100dvh - 254px);
         }
 
         /* 3D 标注：手机上主舞台/延伸台尽头/侧屏收成小 pill 显示、不带距离字，
@@ -561,14 +549,13 @@
           font-size:11px; font-weight:600;
         }
         .lbl-stage::after, .lbl-thrust::after, .lbl-screen::after{
-          width:5px; height:5px; margin-top:3px;
+          width:5px; height:5px; margin-top:2px;
           box-shadow:0 0 0 2px rgba(255,179,64,.2), 0 0 8px rgba(255,179,64,.7);
         }
         .lbl .dist{ display:none; }
       }
       @media (max-width:360px){
-        #controls .chip{ font-size:12.5px; }
-        header h1{ font-size:16px; }
+        header h1{ font-size:16.5px; }
       }
       @media (prefers-reduced-motion: reduce){ #headerToggle svg{ transition:none; } }
 
@@ -596,7 +583,7 @@
       <div class="card glass">
         <div class="wevent" id="welcomeEvent">王力宏 LEEHOM WANG · TD COLISEUM · 2026年12月9日</div>
         <h2 id="welcomeTitle">先选你的座位，再进去看</h2>
-        <p class="sub">选好区、排、座位号，视角就会坐到那个位置上——舞台、延伸台和大屏离你多远、要不要转头，一看就知道。之后随时能换个座位比较。第一次点页面后会小声播放背景音乐《最好的地方》，右上角按钮可暂停。</p>
+        <p class="sub">选好区、排、座位号，视角就会坐到那个位置上——舞台、延伸台和大屏离你多远、要不要转头，一看就知道。之后随时能换个座位比较。</p>
         <div class="cityrow" role="group" aria-label="选择城市">
           <button type="button" class="citybtn" id="cityNyBtn" aria-pressed="true">
             <span class="cname">纽约</span>
@@ -625,13 +612,13 @@
       </div>
     </div>
 
-    <header class="glass collapsed" id="seatHeader">
-      <div class="event" id="eventLine"><span class="event-full">王力宏 LEEHOM WANG · TD COLISEUM, HAMILTON · 2026年12月9日</span><span class="event-short">王力宏 · TD COLISEUM · 12月9日</span></div>
-      <h1><span id="seatTitle">先选一个座位</span> <span class="thin"><span class="dash">—— </span>看看坐在这里看出去什么样</span></h1>
+    <header class="glass" id="seatHeader">
+      <div class="event" id="eventLine">TD COLISEUM · 12月9日</div>
+      <h1><span id="seatTitle">先选一个座位</span></h1>
       <p class="distance" id="headerDistance" hidden></p>
       <p>第一人称 3D 视角模拟：选好区、排、座位号，相机就架到那个座位上，按场馆演唱会座位图与标准场地尺寸建模。</p>
       <p class="simnote">舞台、延伸台与屏幕按场馆标准布局模拟，本场实际布置以现场为准。</p>
-      <button id="headerToggle" type="button" aria-expanded="false" aria-label="展开座位信息">
+      <button id="headerToggle" type="button" aria-expanded="true" aria-label="收起座位信息">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.5 9 12 15.5 18.5 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </header>
@@ -639,35 +626,32 @@
     <div class="topbtns">
       <button id="customBtn" aria-expanded="true" aria-controls="custom">选座位</button>
       <button id="infoBtn" aria-expanded="false" aria-controls="info">座位数据</button>
-      <button id="musicBtn" type="button" aria-pressed="false" aria-label="播放背景音乐《最好的地方》" title="背景音乐《最好的地方》· 王力宏（小声播放，点此暂停/继续）">
-        <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="musicLabel">最好的地方</span>
-      </button>
       <button id="setlistBtn" type="button" aria-haspopup="dialog" aria-controls="setlist">参考歌单</button>
       <button id="shareBtnTop" class="share-open-btn" hidden>分享座位卡</button>
     </div>
-
-    <div id="musicPlayer" aria-hidden="true"></div>
 
     <div id="hint">先选好座位 · 选好后拖动画面环顾 · 滚轮 / 双指缩放</div>
 
     <nav id="controls" class="glass" aria-label="视角控制">
       <button id="controlsToggle" aria-expanded="true" aria-controls="controlsBody">
-        <span id="controlsToggleLabel">收起</span><span class="chev" aria-hidden="true">⌄</span>
+        <span id="controlsToggleLabel">展开视角控制</span><span class="chev" aria-hidden="true">⌄</span>
       </button>
       <div id="controlsBody">
-        <div class="crow" id="panelBtnRow"></div>
-        <div class="crow">
+        <div class="crow" id="panelBtnRow">
+          <button id="controlsCollapse" type="button" aria-label="收起视角控制">收起<span class="chev" aria-hidden="true">⌄</span></button>
+        </div>
+        <div class="crow viewrow" aria-label="视角">
           <button class="chip" data-view="stage" aria-pressed="true">主舞台</button>
           <button class="chip" data-view="thrust" aria-pressed="false">延伸台</button>
           <button class="chip" data-view="front" aria-pressed="false">正前方</button>
           <button class="chip" data-view="jumbo" aria-pressed="false">中央吊屏</button>
-          <button class="chip" data-view="west" aria-pressed="false">对面看台</button>
         </div>
-        <div class="crow">
-          <button class="chip" id="postureBtn" aria-pressed="false">站姿</button>
-          <button class="chip" id="labelBtn" aria-pressed="true">标注</button>
-          <span class="zoomgrp">
+        <div class="crow switchrow">
+          <button class="chip switch" id="postureBtn" aria-pressed="false"><span class="sw-label">站姿</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
+          <button class="chip switch" id="labelBtn" aria-pressed="true"><span class="sw-label">标注</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
+          <span class="zoomgrp" aria-label="缩放">
             <button class="chip" id="zoomOut" aria-label="拉远">−</button>
+            <span id="zoomVal" aria-live="off">1.0×</span>
             <button class="chip" id="zoomIn" aria-label="拉近">＋</button>
           </span>
         </div>
@@ -714,7 +698,6 @@
         <label>座位号<select id="seatSel" aria-label="选择座位号"></select></label>
       </div>
       <p class="sub" id="customNote" style="margin:10px 0 0">视角取所选座位与下一号连座的正中（选到最后一号时取单座）。看台座位号自舞台侧一端起数，内场每区自南端向北递增，包厢 1 号在西端向东递增，与场馆座位图一致。</p>
-      <button id="shareBtnPanel" class="share-open-btn" hidden>分享座位卡</button>
     </aside>
 
     <div id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
@@ -801,7 +784,6 @@
 
         <div class="sl-foot">
           <button id="setlistBack" type="button">回到座位视角</button>
-          <p class="sl-source">歌单来源：小红书 @chlo1pan0821</p>
         </div>
       </div>
     </div>
@@ -1162,7 +1144,6 @@ function initSeatView() {
   var THRUST = { tipX: 11, z: 0, deckY: 1.25 }; // 台面高 1.25 米：坐姿眼高 1.18 米贴近延伸台时，视线能越过台面看到歌手（1.5 米会把 F2/B 区前排整排挡住）
   var SCREEN_S = { x: 34.5, z: 10.8, y: 11.6 };          // 侧屏：小屏高挂贴舞台侧后方，不挡角区/外圈/上层看歌手的视线（旧大屏低挂会挡住 3/29/102/104/128/129 区）
   var JUMBO = { x: 0, z: 0, y: 17.2 };                 // 中央吊屏
-  var WEST = { x: -FRONT_X, z: 0, y: 8 };              // 对面（西端）看台
 
   function dist2d(ax, az, bx, bz) { var dx = bx - ax, dz = bz - az; return Math.sqrt(dx * dx + dz * dz); }
   function bearing(ax, az, bx, bz) { return Math.atan2(bx - ax, -(bz - az)) * 180 / Math.PI; } // 0=正前方(北), 正=向右
@@ -3046,7 +3027,7 @@ function initSeatView() {
      相机控制：拖动环顾 / 滚轮与双指缩放 / 预设视角
      yaw=0 为正前方（向北看内场），正值向右转；pitch 正值抬头。
      ================================================================ */
-  var VIEWS = { stage: {}, thrust: {}, front: {}, jumbo: {}, west: {} };
+  var VIEWS = { stage: {}, thrust: {}, front: {}, jumbo: {} };
   function computeViews() {
     /* 主舞台/延伸台俯仰角与吊屏一样按当前座位实时算：从坐姿眼高望向目标的仰角。
        内场眼高低、目标在上方，pitch 为正（抬头）；高看台则为负（俯视）。
@@ -3059,7 +3040,6 @@ function initSeatView() {
     // 吊屏俯仰角按当前座位实时算：从坐姿眼高望向吊屏中心的仰角，座位越近越高、越远越平
     var jumboPitch = Math.atan2(JUMBO.y - EYE.sit, Math.hypot(JUMBO.x - SEAT.x, JUMBO.z - SEAT.z));
     VIEWS.jumbo = { yaw: THREE.MathUtils.degToRad(bearing(SEAT.x, SEAT.z, JUMBO.x, JUMBO.z)), pitch: THREE.MathUtils.clamp(jumboPitch, -0.6, 1.35), fov: 55 };
-    VIEWS.west = { yaw: THREE.MathUtils.degToRad(bearing(SEAT.x, SEAT.z, -SEAT.x, -SEAT.z)), pitch: 0.03, fov: 58 };
   }
   computeViews();
   var view = { yaw: VIEWS.stage.yaw, pitch: VIEWS.stage.pitch, fov: 55 };
@@ -3125,7 +3105,6 @@ function initSeatView() {
   postureBtn.addEventListener('click', function () {
     standing = !standing;
     postureBtn.setAttribute('aria-pressed', standing ? 'true' : 'false');
-    postureBtn.textContent = standing ? '坐姿' : '站姿';
   });
   var labelsOn = true;
   var labelBtn = document.getElementById('labelBtn');
@@ -3135,19 +3114,23 @@ function initSeatView() {
     labelBtn.setAttribute('aria-pressed', labelsOn ? 'true' : 'false');
     labelsEl.style.display = labelsOn ? 'block' : 'none';
   });
+  var zoomValEl = document.getElementById('zoomVal');
   document.getElementById('zoomIn').addEventListener('click', function () { goal.fov = Math.max(28, goal.fov - 7); });
   document.getElementById('zoomOut').addEventListener('click', function () { goal.fov = Math.min(70, goal.fov + 7); });
 
   /* 手机端底部控制可收缩：收起后只留一个展开把手，把画面让出来 */
   var controlsEl = document.getElementById('controls');
   var controlsToggle = document.getElementById('controlsToggle');
-  var controlsToggleLabel = document.getElementById('controlsToggleLabel');
-  controlsToggle.addEventListener('click', function () {
-    var collapsed = controlsEl.classList.toggle('collapsed');
+  var controlsCollapse = document.getElementById('controlsCollapse');
+  function setControlsCollapsed(collapsed) {
+    controlsEl.classList.toggle('collapsed', collapsed);
     document.body.classList.toggle('controls-collapsed', collapsed);
     controlsToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-    controlsToggleLabel.textContent = collapsed ? '展开视角控制' : '收起';
-  });
+  }
+  controlsToggle.addEventListener('click', function () { setControlsCollapsed(false); });
+  controlsCollapse.addEventListener('click', function () { setControlsCollapsed(true); });
+  /* 手机端底部视角控制默认收起，页面打开只留「展开视角控制」一条，点了展开紧凑面板；桌面端常显 */
+  if (window.innerWidth <= 760) setControlsCollapsed(true);
 
   var infoBtn = document.getElementById('infoBtn');
   var infoEl = document.getElementById('info');
@@ -3161,24 +3144,23 @@ function initSeatView() {
     var open = customBtn.getAttribute('aria-expanded') === 'true';
     customEl.style.display = open ? 'block' : 'none';
   }
-  /* 手机端：顶部信息面板默认收成一条（只留区排座），点开展开；桌面端不收、点击无效 */
+  /* 顶部信息卡默认展开，点一下收成一行药丸（只留座位），再点展开 */
   var seatHeader = document.getElementById('seatHeader');
   var headerToggle = document.getElementById('headerToggle');
   seatHeader.addEventListener('click', function () {
-    if (window.innerWidth > 760) return;
     var collapsed = seatHeader.classList.toggle('collapsed');
     headerToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     headerToggle.setAttribute('aria-label', collapsed ? '展开座位信息' : '收起座位信息');
   });
-  /* 手机端：选座位/座位数据移进底部视角控制栏，右上角只留分享座位卡；桌面端移回右上角 */
+  /* 手机端：选座位/座位数据移进底部视角控制栏，右上角直接显示参考歌单/分享座位卡；桌面端移回右上角 */
   var topBtnsEl = document.querySelector('.topbtns');
   var panelBtnRow = document.getElementById('panelBtnRow');
   var setlistBtnEl = document.getElementById('setlistBtn');
   var mobileMq = window.matchMedia('(max-width: 760px)');
   function placePanelBtns() {
     if (mobileMq.matches) {
-      panelBtnRow.appendChild(customBtn);
-      panelBtnRow.appendChild(infoBtn);
+      panelBtnRow.insertBefore(customBtn, controlsCollapse);
+      panelBtnRow.insertBefore(infoBtn, controlsCollapse);
     } else {
       topBtnsEl.insertBefore(customBtn, setlistBtnEl);
       topBtnsEl.insertBefore(infoBtn, setlistBtnEl);
@@ -3543,12 +3525,13 @@ function initSeatView() {
   syncShareBtns();
 
   /* ---------- 3D 标注投影 ---------- */
+  /* 锚点落在主体上：歌手头顶 / 延伸台台面尽头 / 侧屏上沿 / 吊屏上沿，
+     标签经 CSS 只抬高 6px 紧贴锚点圆点，不再飘在半空 */
   var LABELS = [
-    { p: new THREE.Vector3(PERFORMER.x, 4.6, 0), name: '主舞台', key: 'stage' },
-    { p: new THREE.Vector3(THRUST.tipX, 3.4, 0), name: '延伸台尽头', key: 'thrust' },
-    { p: new THREE.Vector3(SCREEN_S.x, SCREEN_S.y + 1.4, SCREEN_S.z), name: '侧屏（南侧）', key: 'screen' },
-    { p: new THREE.Vector3(JUMBO.x, JUMBO.y + 2.6, JUMBO.z), name: '中央吊屏', key: 'jumbo' },
-    { p: new THREE.Vector3(WEST.x, 10, 0), name: '对面看台', key: 'west' }
+    { p: new THREE.Vector3(PERFORMER.x, PERFORMER.y + 0.2, 0), name: '主舞台', key: 'stage' },
+    { p: new THREE.Vector3(THRUST.tipX, THRUST.deckY + 0.15, 0), name: '延伸台尽头', key: 'thrust' },
+    { p: new THREE.Vector3(SCREEN_S.x, SCREEN_S.y + 1.9, SCREEN_S.z), name: '侧屏（南侧）', key: 'screen' },
+    { p: new THREE.Vector3(JUMBO.x, JUMBO.y + 1.95, JUMBO.z), name: '中央吊屏', key: 'jumbo' }
   ];
   LABELS.forEach(function (l) {
     var d = document.createElement('div');
@@ -3569,7 +3552,7 @@ function initSeatView() {
       if (window.innerWidth <= 760) {
         /* 手机上把标签钳制在屏幕内，不再一半被裁在屏幕外 */
         lx = Math.max(56, Math.min(window.innerWidth - 56, lx));
-        ly = Math.max(72, Math.min(window.innerHeight - 56, ly));
+        ly = Math.max(60, Math.min(window.innerHeight - 56, ly));
       }
       l.el.style.left = lx + 'px';
       l.el.style.top = ly + 'px';
@@ -3630,9 +3613,9 @@ function initSeatView() {
     document.getElementById('welcomeEvent').textContent = ny
       ? '王力宏 LEEHOM WANG · BARCLAYS CENTER · 2026年12月12日'
       : '王力宏 LEEHOM WANG · TD COLISEUM · 2026年12月9日';
-    document.getElementById('eventLine').innerHTML = ny
-      ? '<span class="event-full">王力宏 LEEHOM WANG · BARCLAYS CENTER, BROOKLYN · 2026年12月12日</span><span class="event-short">王力宏 · BARCLAYS CENTER · 12月12日</span>'
-      : '<span class="event-full">王力宏 LEEHOM WANG · TD COLISEUM, HAMILTON · 2026年12月9日</span><span class="event-short">王力宏 · TD COLISEUM · 12月9日</span>';
+    document.getElementById('eventLine').textContent = ny
+      ? 'BARCLAYS CENTER · 12月12日'
+      : 'TD COLISEUM · 12月9日';
     document.getElementById('basisText').innerHTML = ny ? NY_BASIS_HTML : torontoBasisHTML;
     document.getElementById('customNote').textContent = ny ? NY_CUSTOM_NOTE : torontoCustomNote;
     document.getElementById('cityNyBtn').setAttribute('aria-pressed', ny ? 'true' : 'false');
@@ -3675,6 +3658,8 @@ function initSeatView() {
       camPos.z += (SEAT.z - camPos.z) * k;
       camera.position.copy(camPos);
       camera.fov = view.fov; camera.updateProjectionMatrix();
+      var zoomTxt = (55 / goal.fov).toFixed(1) + '×';
+      if (zoomValEl && zoomValEl.textContent !== zoomTxt) zoomValEl.textContent = zoomTxt;
       var cp = Math.cos(view.pitch);
       var dir = new THREE.Vector3(Math.sin(view.yaw) * cp, Math.sin(view.pitch), -Math.cos(view.yaw) * cp);
       camera.lookAt(camPos.clone().add(dir));
@@ -3751,153 +3736,6 @@ else initSeatView();
         document.addEventListener('keydown', function (e) {
           if (e.key === 'Escape' && page.classList.contains('open')) closeSetlist();
         });
-      })();
-    </script>
-    <script>
-      /* 背景音乐：《最好的地方》+「最好的地方II」演唱会主题曲，循环小声播放。
-         来源为王力宏官方 YouTube 频道（Wang Leehom - Topic）音频，
-         已用 YouTube oEmbed 核实可嵌入：CoCtp2HUEp8（原版 1:17）、
-         jZPYBo2_pv8（II 版 2:11）。音量固定 30（iOS 上音量由系统控制）。
-         浏览器不允许有声自动播放：用户第一次点页面（选城市/选座位等）
-         或点右上角音乐开关时才开始；手动暂停后不再被点击唤醒。
-         独立于 3D 初始化，音乐加载失败不影响选座与视角。 */
-      (function () {
-        var btn = document.getElementById('musicBtn');
-        var label = document.getElementById('musicLabel');
-        if (!btn || !label) return;
-        var IDS = ['CoCtp2HUEp8', 'jZPYBo2_pv8'];
-        var player = null, ready = false, playing = false;
-        var wantPlay = false, manualOff = false, unavailable = false;
-        var resumeOnVisible = false, errorCount = 0;
-
-        function render() {
-          btn.classList.toggle('playing', playing);
-          btn.classList.toggle('unavailable', unavailable);
-          btn.setAttribute('aria-pressed', playing ? 'true' : 'false');
-          btn.setAttribute('aria-label', unavailable
-            ? '背景音乐暂时不可用'
-            : (playing ? '暂停背景音乐《最好的地方》' : '播放背景音乐《最好的地方》'));
-          label.textContent = unavailable ? '音乐不可用' : '最好的地方';
-        }
-        function applyVolume() {
-          if (!player) return;
-          try { player.unMute(); player.setVolume(30); } catch (e) {}
-        }
-        function start() {
-          if (unavailable) return;
-          wantPlay = true;
-          manualOff = false;
-          if (ready && player) {
-            applyVolume();
-            try { player.playVideo(); } catch (e) {}
-          }
-        }
-        function pause(manual) {
-          wantPlay = false;
-          resumeOnVisible = false;
-          if (manual) manualOff = true;
-          if (ready && player) { try { player.pauseVideo(); } catch (e) {} }
-          playing = false;
-          render();
-        }
-        function markUnavailable() {
-          unavailable = true;
-          playing = false;
-          wantPlay = false;
-          render();
-        }
-
-        btn.addEventListener('click', function (e) {
-          e.stopPropagation();
-          if (unavailable) return;
-          if (playing || wantPlay) pause(true);
-          else start();
-        });
-        /* 第一次点页面任意处（选城市、选座位、拖动视角等）开始播；
-           若播放器还没就绪或被浏览器拦下，后续点击会重试，
-           直到播起来或用户手动暂停。 */
-        document.addEventListener('pointerdown', function (e) {
-          if (manualOff || unavailable || playing) return;
-          if (btn.contains(e.target)) return;
-          start();
-        }, true);
-        document.addEventListener('keydown', function (e) {
-          if (manualOff || unavailable || playing) return;
-          if (btn.contains(e.target)) return;
-          start();
-        }, true);
-        document.addEventListener('visibilitychange', function () {
-          if (document.hidden) {
-            if (playing && player) {
-              resumeOnVisible = true;
-              try { player.pauseVideo(); } catch (e) {}
-            }
-          } else if (resumeOnVisible && !manualOff) {
-            resumeOnVisible = false;
-            start();
-          }
-        });
-
-        var loadTimer = setTimeout(function () { if (!ready) markUnavailable(); }, 15000);
-        window.onYouTubeIframeAPIReady = function () {
-          try {
-            player = new YT.Player('musicPlayer', {
-              width: '2',
-              height: '2',
-              playerVars: {
-                autoplay: 0, controls: 0, disablekb: 1, fs: 0,
-                iv_load_policy: 3, modestbranding: 1, playsinline: 1, rel: 0
-              },
-              events: {
-                onReady: function () {
-                  ready = true;
-                  unavailable = false;
-                  clearTimeout(loadTimer);
-                  applyVolume();
-                  try {
-                    if (wantPlay) player.loadPlaylist({ playlist: IDS, index: 0 });
-                    else player.cuePlaylist({ playlist: IDS, index: 0 });
-                    player.setLoop(true);
-                    player.setShuffle(false);
-                  } catch (e) {}
-                  applyVolume();
-                  render();
-                },
-                onStateChange: function (e) {
-                  if (e.data === YT.PlayerState.PLAYING) {
-                    playing = true;
-                    applyVolume();
-                  } else if (e.data === YT.PlayerState.PAUSED) {
-                    playing = false;
-                  } else if (e.data === YT.PlayerState.ENDED) {
-                    playing = false;
-                    /* 兜底：若循环未生效，手动回到第一首继续 */
-                    if (wantPlay && !manualOff) {
-                      try { player.playVideoAt(0); } catch (err) {}
-                    }
-                  }
-                  render();
-                },
-                onError: function () {
-                  errorCount += 1;
-                  if (errorCount === 1 && player) {
-                    /* 单首出错先跳到下一首，两首都出错才判不可用 */
-                    try { player.playVideoAt(1); return; } catch (e) {}
-                  }
-                  markUnavailable();
-                }
-              }
-            });
-          } catch (e) {
-            markUnavailable();
-          }
-        };
-        var tag = document.createElement('script');
-        tag.src = 'https://www.youtube.com/iframe_api';
-        tag.async = true;
-        tag.onerror = function () { if (!ready) markUnavailable(); };
-        document.head.appendChild(tag);
-        render();
       })();
     </script>
   </body>
