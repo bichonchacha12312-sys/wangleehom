@@ -1653,13 +1653,138 @@ function initSeatView() {
       }
     }
   }
-  /* 西端地面：哑光垫层盖住冰面盖板的高光，西端不再是一片发光的空渐变；
-     走道边线（G/J 西缘横向走道 + 中央纵向过道两侧）把剩余空地切成可读的通道 */
-  box(22.5, 0.03, 24.5, mat(0x11141d, 1), -19.25, 0.035, 0); // 西端垫层 x -30.5…-8
+  /* 远端地面（内部 -x 端 = 纽约真实东端 / 多伦多西端）：内场边缘与远端看台之间
+     没有座位的空地（MIX 周围 + 走道区）铺场馆地板保护拼板——canvas 纹理画拼板缝、
+     板间色差与磨损斑点，再叠真实场馆的地面标识：西侧横向走道边线与斑马线、
+     MIX 两侧纵向过道双线与 KEEP CLEAR 地面字、G/J 后方斜纹禁停带、横向过道线、
+     外侧走道边线、MIX 向舞台的线缆压线槽、出口方向箭头。标识只落在两城共同的
+     空地上（座位区下方即使有拼板缝也只是地板本身）；纽约内场更靠舞台、侧边空地
+     更大，另加纽约专属走道线（随城市显隐）。全部为贴地薄层，不占座位、不挡视线。 */
+  (function farFloor() {
+    var GX0 = -31.3, GX1 = -8, GZ = 13.3; // 地面范围 x -31.3…-8（贴远端看台前沿）、z ±13.3（贴两侧看台前沿）
+    var c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+    var g = c.getContext('2d');
+    var sx = 1024 / (GX1 - GX0), sy = 1024 / (GZ * 2);
+    function X(x) { return (x - GX0) * sx; }
+    function Y(z) { return (z + GZ) * sy; }
+    function rect(x0, z0, x1, z1, fill) { g.fillStyle = fill; g.fillRect(X(x0), Y(z0), (x1 - x0) * sx, (z1 - z0) * sy); }
+    function line(x0, z0, x1, z1, w, stroke) {
+      g.strokeStyle = stroke; g.lineWidth = Math.max(1, w * sx); g.lineCap = 'butt';
+      g.beginPath(); g.moveTo(X(x0), Y(z0)); g.lineTo(X(x1), Y(z1)); g.stroke();
+    }
+    var pale = 'rgba(219,208,182,0.56)', gold = 'rgba(204,164,96,0.62)';
+    // 拼板基底：逐板轻微色差（暖灰蓝的地板保护板，暖光下呈暖灰棕，不再是整片纯色）
+    rect(GX0, -GZ, GX1, GZ, '#1a1f2a');
+    var pw = (GX1 - GX0) / 10, ph = (GZ * 2) / 10;
+    for (var i = 0; i < 10; i++) for (var j = 0; j < 10; j++) {
+      var t = Math.random();
+      rect(GX0 + i * pw, -GZ + j * ph, GX0 + (i + 1) * pw, -GZ + (j + 1) * ph,
+        t < 0.5 ? 'rgba(255,244,220,' + (Math.random() * 0.045) + ')' : 'rgba(0,0,0,' + (Math.random() * 0.07) + ')');
+    }
+    // 人流走道磨亮带：西侧横向走道 + MIX 两侧纵向过道
+    rect(GX0, -12, -24.1, 12, 'rgba(255,240,210,0.04)');
+    rect(-24.1, -4.65, -10, 4.65, 'rgba(255,240,210,0.04)');
+    // 拼板缝：深色缝线 + 一侧高光边
+    for (var k = 1; k < 10; k++) {
+      line(GX0 + k * pw, -GZ, GX0 + k * pw, GZ, 0.045, 'rgba(5,7,11,0.85)');
+      line(GX0 + k * pw + 0.05, -GZ, GX0 + k * pw + 0.05, GZ, 0.03, 'rgba(210,220,240,0.07)');
+      line(GX0, -GZ + k * ph, GX1, -GZ + k * ph, 0.045, 'rgba(5,7,11,0.85)');
+      line(GX0, -GZ + k * ph + 0.05, GX1, -GZ + k * ph + 0.05, 0.03, 'rgba(210,220,240,0.07)');
+    }
+    // 地面覆盖层边缘线（内缩 0.4 米一圈）
+    g.strokeStyle = 'rgba(219,208,182,0.35)'; g.lineWidth = 0.09 * sx;
+    g.strokeRect(X(-30.9), Y(-12.9), (GX1 - 0.4 + 30.9) * sx, 25.8 * sy);
+    // 西侧横向走道双边线
+    line(-30.55, -11.8, -30.55, 11.8, 0.1, pale);
+    line(-24.75, -11.8, -24.75, 11.8, 0.1, pale);
+    // 斑马线：中央对 MIX 西门、两侧对角区看台通道
+    [0, 8.2, -8.2].forEach(function (zc) {
+      for (var b = -2; b <= 2; b++) rect(-29.9, zc + b * 0.7 - 0.21, -25.1, zc + b * 0.7 + 0.21, 'rgba(219,208,182,0.46)');
+    });
+    // MIX 两侧纵向过道外边线（与既有胶带线 z=±4.1 组成双线车道）
+    line(-24.1, 4.65, -11.85, 4.65, 0.08, gold);
+    line(-24.1, -4.65, -11.85, -4.65, 0.08, gold);
+    // 外侧走道边线（内场侧边条带外缘与两侧看台之间）
+    line(-24.75, 11.75, -11.85, 11.75, 0.09, 'rgba(219,208,182,0.35)');
+    line(-24.75, -11.75, -11.85, -11.75, 0.09, 'rgba(219,208,182,0.35)');
+    // 横向过道线（多伦多 D/F 与 G/J 之间；中央段在多伦多位于 E 区座下、纽约为空地入口线）
+    line(-11.25, 4.95, -11.25, 11.45, 0.1, 'rgba(219,208,182,0.40)');
+    line(-11.25, -11.45, -11.25, -4.95, 0.1, 'rgba(219,208,182,0.40)');
+    line(-11.25, -3.25, -11.25, 3.25, 0.1, gold);
+    // 斜纹禁停带：G/J 末排后方（纽约同位置为侧边走道边缘）
+    function hatch(x0, z0, x1, z1) {
+      g.save(); g.beginPath(); g.rect(X(x0), Y(z0), (x1 - x0) * sx, (z1 - z0) * sy); g.clip();
+      for (var d = -(z1 - z0); d < (x1 - x0) + (z1 - z0); d += 0.45) line(x0 + d, z0, x0 + d + (z1 - z0), z1, 0.07, 'rgba(204,164,96,0.40)');
+      g.restore();
+    }
+    hatch(-24.05, 4.95, -23.72, 11.45);
+    hatch(-24.05, -11.45, -23.72, -4.95);
+    // 线缆压线槽：MIX 东侧向舞台方向，黑槽 + 黄黑警示齿（座位区下方自然没入座下）
+    rect(-15, -0.34, -8.15, 0.34, 'rgba(8,10,14,0.92)');
+    for (var cx2 = -14.9; cx2 < -8.3; cx2 += 0.5) {
+      rect(cx2, 0.34, cx2 + 0.25, 0.46, 'rgba(204,164,96,0.45)');
+      rect(cx2 + 0.25, -0.46, cx2 + 0.5, -0.34, 'rgba(204,164,96,0.45)');
+    }
+    line(-15, 0, -8.15, 0, 0.05, 'rgba(255,255,255,0.08)');
+    // 方向箭头：西侧走道指向两端出口、纵向过道指向内场入口
+    function chevron(x, z, dx, dz, s) {
+      var px2 = -dz, pz2 = dx;
+      g.strokeStyle = gold; g.lineWidth = 0.16 * sx; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(X(x - dx * s / 2 + px2 * s / 2), Y(z - dz * s / 2 + pz2 * s / 2));
+      g.lineTo(X(x + dx * s / 2), Y(z + dz * s / 2));
+      g.lineTo(X(x - dx * s / 2 - px2 * s / 2), Y(z - dz * s / 2 - pz2 * s / 2));
+      g.stroke();
+    }
+    chevron(-27.65, 10.9, 0, 1, 1.2); chevron(-27.65, -10.9, 0, -1, 1.2);
+    chevron(-17.3, 3.65, 1, 0, 0.55); chevron(-17.3, -3.65, 1, 0, 0.55);
+    // 地面字：过道 KEEP CLEAR（南北各一份、朝向各自看台）；西侧走道 MIX·FOH / AISLE（朝内场可读）
+    g.fillStyle = 'rgba(219,208,182,0.54)'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = '700 ' + Math.round(0.55 * sy) + 'px Arial, sans-serif';
+    g.fillText('KEEP CLEAR', X(-22.6), Y(3.65));
+    g.save(); g.translate(X(-19.3), Y(-3.65)); g.rotate(Math.PI); g.fillText('KEEP CLEAR', 0, 0); g.restore();
+    g.font = '700 ' + Math.round(0.85 * sy) + 'px Arial, sans-serif';
+    g.fillStyle = 'rgba(219,208,182,0.42)';
+    g.save(); g.translate(X(-27.65), Y(-1.9)); g.rotate(-Math.PI / 2); g.textAlign = 'left'; g.fillText('MIX · FOH', 0, 0); g.restore();
+    g.save(); g.translate(X(-27.65), Y(6.3)); g.rotate(-Math.PI / 2); g.textAlign = 'left'; g.fillText('AISLE', 0, 0); g.restore();
+    // 磨损斑点与划痕，压住标识的崭新感
+    for (var s2 = 0; s2 < 6000; s2++) {
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.10)' : 'rgba(255,244,220,0.05)';
+      g.fillRect(Math.random() * 1024, Math.random() * 1024, 1.6, 1.6);
+    }
+    for (var s3 = 0; s3 < 40; s3++) {
+      var ax = GX0 + Math.random() * (GX1 - GX0), az = (Math.random() - 0.5) * GZ * 2, aa = Math.random() * Math.PI;
+      line(ax, az, ax + Math.cos(aa) * 0.8, az + Math.sin(aa) * 0.8, 0.03, 'rgba(0,0,0,0.10)');
+    }
+    var tex = new THREE.CanvasTexture(c);
+    if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    box(GX1 - GX0, 0.03, GZ * 2, mat(0x0e1119, 1), (GX0 + GX1) / 2, 0.035, 0); // 垫层基座（边缘厚度）
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(GX1 - GX0, GZ * 2),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0 }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set((GX0 + GX1) / 2, 0.056, 0);
+    scene.add(ground);
+  })();
   var aisleTape = mat(0x6b5f3d, 1);
   box(0.12, 0.02, 23, aisleTape, -24.1, 0.06, 0);            // G/J 西缘（约 -23.7）以西的横向走道边线
   box(16, 0.02, 0.12, aisleTape, -16, 0.06, 4.1);            // 中央过道南边线（中央条带与南条带之间）
   box(16, 0.02, 0.12, aisleTape, -16, 0.06, -4.1);           // 中央过道北边线
+  /* 纽约专属走道线：内场 F7/F8/F9 西缘约 -10.1，侧边空地（多伦多同位置是 G/J 座位）
+     划纵向走道线（中央条带与侧边条带之间的过道向西延伸）+ 横向分格线，切成可读的
+     走道网格；只在纽约站显示。 */
+  (function nyAisleLines() {
+    var goldLine = mat(0x9a7f4c, 1), paleLine = mat(0xa8a294, 1);
+    [-5.6, 5.6].forEach(function (z) {
+      nyFloorGroup.add(box(20.65, 0.014, 0.1, goldLine, -20.575, 0.064, z)); // 纵向过道线 x -30.9…-10.25
+    });
+    [-21.2, -17.7, -14.2].forEach(function (x) {
+      nyFloorGroup.add(box(0.1, 0.014, 6.15, paleLine, x, 0.064, 8.675));    // 侧边空地横向分格线
+      nyFloorGroup.add(box(0.1, 0.014, 6.15, paleLine, x, 0.064, -8.675));
+    });
+    nyFloorGroup.add(box(0.1, 0.014, 6.15, paleLine, -10.3, 0.064, 8.675));  // F7 入口线
+    nyFloorGroup.add(box(0.1, 0.014, 6.15, paleLine, -10.3, 0.064, -8.675)); // F9 入口线
+  })();
   // 内场 8 区：东 A/B/C、中 D/E/F、西 G/J（西中为 MIX 调音区，不设座）
   ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'J'].forEach(floorBlock);
   ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9'].forEach(nyFloorBlock);
