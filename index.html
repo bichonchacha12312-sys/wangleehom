@@ -327,6 +327,34 @@
         #setlistBtn{ min-height:40px; padding:0 13px; font-size:13px; }
       }
 
+      /* ---------- 背景音乐开关（《最好的地方》官方音频嵌入） ---------- */
+      #musicBtn{
+        display:inline-flex; align-items:center; justify-content:center; gap:7px;
+        border-color:rgba(255,179,64,.45); color:var(--gold);
+        -webkit-tap-highlight-color:transparent;
+      }
+      #musicBtn .eq{ display:inline-flex; align-items:flex-end; gap:2px; height:12px; flex:none; }
+      #musicBtn .eq i{
+        width:3px; height:7px; border-radius:2px; background:currentColor; opacity:.5;
+        transform-origin:50% 100%; transform:scaleY(.45);
+      }
+      #musicBtn.playing{ background:var(--gold); color:var(--gold-ink); border-color:transparent; }
+      #musicBtn.playing .eq i{ opacity:1; animation:eqBounce .9s ease-in-out infinite; }
+      #musicBtn.playing .eq i:nth-child(2){ animation-delay:.18s; }
+      #musicBtn.playing .eq i:nth-child(3){ animation-delay:.36s; }
+      @keyframes eqBounce{ 0%,100%{ transform:scaleY(.4); } 50%{ transform:scaleY(1.55); } }
+      @media (prefers-reduced-motion: reduce){ #musicBtn.playing .eq i{ animation:none; transform:scaleY(1); } }
+      #musicBtn.unavailable{ opacity:.55; }
+      @media (max-width:760px){
+        #musicBtn{ min-height:40px; padding:0 13px; font-size:13px; }
+      }
+      /* 官方嵌入播放器本体：只出声、不占画面，开关在右上角 */
+      #musicPlayer{
+        position:fixed; left:0; bottom:0; z-index:0; width:2px; height:2px;
+        overflow:hidden; opacity:.01; pointer-events:none;
+      }
+      #musicPlayer iframe{ width:2px; height:2px; border:0; display:block; }
+
       /* ---------- 参考歌单页（最好的地方 II 红金主题） ---------- */
       #setlist{
         position:fixed; inset:0; z-index:65; display:none; overflow-y:auto;
@@ -568,7 +596,7 @@
       <div class="card glass">
         <div class="wevent" id="welcomeEvent">王力宏 LEEHOM WANG · TD COLISEUM · 2026年12月9日</div>
         <h2 id="welcomeTitle">先选你的座位，再进去看</h2>
-        <p class="sub">选好区、排、座位号，视角就会坐到那个位置上——舞台、延伸台和大屏离你多远、要不要转头，一看就知道。之后随时能换个座位比较。</p>
+        <p class="sub">选好区、排、座位号，视角就会坐到那个位置上——舞台、延伸台和大屏离你多远、要不要转头，一看就知道。之后随时能换个座位比较。第一次点页面后会小声播放背景音乐《最好的地方》，右上角按钮可暂停。</p>
         <div class="cityrow" role="group" aria-label="选择城市">
           <button type="button" class="citybtn" id="cityNyBtn" aria-pressed="true">
             <span class="cname">纽约</span>
@@ -611,9 +639,14 @@
     <div class="topbtns">
       <button id="customBtn" aria-expanded="true" aria-controls="custom">选座位</button>
       <button id="infoBtn" aria-expanded="false" aria-controls="info">座位数据</button>
+      <button id="musicBtn" type="button" aria-pressed="false" aria-label="播放背景音乐《最好的地方》" title="背景音乐《最好的地方》· 王力宏（小声播放，点此暂停/继续）">
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="musicLabel">最好的地方</span>
+      </button>
       <button id="setlistBtn" type="button" aria-haspopup="dialog" aria-controls="setlist">参考歌单</button>
       <button id="shareBtnTop" class="share-open-btn" hidden>分享座位卡</button>
     </div>
+
+    <div id="musicPlayer" aria-hidden="true"></div>
 
     <div id="hint">先选好座位 · 选好后拖动画面环顾 · 滚轮 / 双指缩放</div>
 
@@ -3718,6 +3751,153 @@ else initSeatView();
         document.addEventListener('keydown', function (e) {
           if (e.key === 'Escape' && page.classList.contains('open')) closeSetlist();
         });
+      })();
+    </script>
+    <script>
+      /* 背景音乐：《最好的地方》+「最好的地方II」演唱会主题曲，循环小声播放。
+         来源为王力宏官方 YouTube 频道（Wang Leehom - Topic）音频，
+         已用 YouTube oEmbed 核实可嵌入：CoCtp2HUEp8（原版 1:17）、
+         jZPYBo2_pv8（II 版 2:11）。音量固定 30（iOS 上音量由系统控制）。
+         浏览器不允许有声自动播放：用户第一次点页面（选城市/选座位等）
+         或点右上角音乐开关时才开始；手动暂停后不再被点击唤醒。
+         独立于 3D 初始化，音乐加载失败不影响选座与视角。 */
+      (function () {
+        var btn = document.getElementById('musicBtn');
+        var label = document.getElementById('musicLabel');
+        if (!btn || !label) return;
+        var IDS = ['CoCtp2HUEp8', 'jZPYBo2_pv8'];
+        var player = null, ready = false, playing = false;
+        var wantPlay = false, manualOff = false, unavailable = false;
+        var resumeOnVisible = false, errorCount = 0;
+
+        function render() {
+          btn.classList.toggle('playing', playing);
+          btn.classList.toggle('unavailable', unavailable);
+          btn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+          btn.setAttribute('aria-label', unavailable
+            ? '背景音乐暂时不可用'
+            : (playing ? '暂停背景音乐《最好的地方》' : '播放背景音乐《最好的地方》'));
+          label.textContent = unavailable ? '音乐不可用' : '最好的地方';
+        }
+        function applyVolume() {
+          if (!player) return;
+          try { player.unMute(); player.setVolume(30); } catch (e) {}
+        }
+        function start() {
+          if (unavailable) return;
+          wantPlay = true;
+          manualOff = false;
+          if (ready && player) {
+            applyVolume();
+            try { player.playVideo(); } catch (e) {}
+          }
+        }
+        function pause(manual) {
+          wantPlay = false;
+          resumeOnVisible = false;
+          if (manual) manualOff = true;
+          if (ready && player) { try { player.pauseVideo(); } catch (e) {} }
+          playing = false;
+          render();
+        }
+        function markUnavailable() {
+          unavailable = true;
+          playing = false;
+          wantPlay = false;
+          render();
+        }
+
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (unavailable) return;
+          if (playing || wantPlay) pause(true);
+          else start();
+        });
+        /* 第一次点页面任意处（选城市、选座位、拖动视角等）开始播；
+           若播放器还没就绪或被浏览器拦下，后续点击会重试，
+           直到播起来或用户手动暂停。 */
+        document.addEventListener('pointerdown', function (e) {
+          if (manualOff || unavailable || playing) return;
+          if (btn.contains(e.target)) return;
+          start();
+        }, true);
+        document.addEventListener('keydown', function (e) {
+          if (manualOff || unavailable || playing) return;
+          if (btn.contains(e.target)) return;
+          start();
+        }, true);
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden) {
+            if (playing && player) {
+              resumeOnVisible = true;
+              try { player.pauseVideo(); } catch (e) {}
+            }
+          } else if (resumeOnVisible && !manualOff) {
+            resumeOnVisible = false;
+            start();
+          }
+        });
+
+        var loadTimer = setTimeout(function () { if (!ready) markUnavailable(); }, 15000);
+        window.onYouTubeIframeAPIReady = function () {
+          try {
+            player = new YT.Player('musicPlayer', {
+              width: '2',
+              height: '2',
+              playerVars: {
+                autoplay: 0, controls: 0, disablekb: 1, fs: 0,
+                iv_load_policy: 3, modestbranding: 1, playsinline: 1, rel: 0
+              },
+              events: {
+                onReady: function () {
+                  ready = true;
+                  unavailable = false;
+                  clearTimeout(loadTimer);
+                  applyVolume();
+                  try {
+                    if (wantPlay) player.loadPlaylist({ playlist: IDS, index: 0 });
+                    else player.cuePlaylist({ playlist: IDS, index: 0 });
+                    player.setLoop(true);
+                    player.setShuffle(false);
+                  } catch (e) {}
+                  applyVolume();
+                  render();
+                },
+                onStateChange: function (e) {
+                  if (e.data === YT.PlayerState.PLAYING) {
+                    playing = true;
+                    applyVolume();
+                  } else if (e.data === YT.PlayerState.PAUSED) {
+                    playing = false;
+                  } else if (e.data === YT.PlayerState.ENDED) {
+                    playing = false;
+                    /* 兜底：若循环未生效，手动回到第一首继续 */
+                    if (wantPlay && !manualOff) {
+                      try { player.playVideoAt(0); } catch (err) {}
+                    }
+                  }
+                  render();
+                },
+                onError: function () {
+                  errorCount += 1;
+                  if (errorCount === 1 && player) {
+                    /* 单首出错先跳到下一首，两首都出错才判不可用 */
+                    try { player.playVideoAt(1); return; } catch (e) {}
+                  }
+                  markUnavailable();
+                }
+              }
+            });
+          } catch (e) {
+            markUnavailable();
+          }
+        };
+        var tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        tag.async = true;
+        tag.onerror = function () { if (!ready) markUnavailable(); };
+        document.head.appendChild(tag);
+        render();
       })();
     </script>
   </body>
